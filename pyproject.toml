@@ -19,6 +19,9 @@ dependencies = [
     "cryptography>=43",
 ]
 
+[project.scripts]
+car-aberto = "car_aberto.cli:main"
+
 [dependency-groups]
 dev = [
     "geoparquet-io>=1.7.0",
