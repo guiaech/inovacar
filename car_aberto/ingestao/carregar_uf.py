@@ -2,13 +2,13 @@
 
 Passos: encoding pelo .cpg (latin1 se ausente), esquema conferido, colunas em minusculas,
 datas dd/mm/aaaa para date, cod_municipio_ibge derivado de cod_imovel, make_valid com contagem,
-geometria em MultiPolygon e EPSG:4674, area em ha no Albers IBGE e divergencia contra num_area.
+geometria canonica (MultiPolygon, grade fixa, normalize; ver car_aberto/canonico.py) em EPSG:4674,
+area em ha no Albers IBGE e divergencia contra num_area.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 from pathlib import Path
@@ -18,9 +18,9 @@ import numpy as np
 import pandas as pd
 import shapely
 from pyproj import CRS
-from shapely.geometry import GeometryCollection, MultiPolygon, Polygon
 
 from car_aberto import config
+from car_aberto.canonico import chave_conteudo, geometrias_canonicas, para_multipolygon
 
 log = logging.getLogger(__name__)
 
@@ -60,24 +60,6 @@ def para_data(serie: pd.Series) -> tuple[pd.Series, int]:
     return convertida.dt.date.astype(object).where(convertida.notna(), None), falhas
 
 
-def _poligonos(geom) -> list[Polygon]:
-    if geom is None or geom.is_empty:
-        return []
-    if isinstance(geom, Polygon):
-        return [geom]
-    if isinstance(geom, (MultiPolygon, GeometryCollection)):
-        return [p for parte in geom.geoms for p in _poligonos(parte)]
-    return []
-
-
-def para_multipolygon(geom):
-    """Normaliza qualquer geometria para MultiPolygon. Partes nao poligonais sao descartadas."""
-    if isinstance(geom, MultiPolygon):
-        return geom
-    polis = _poligonos(geom)
-    return MultiPolygon(polis) if polis else None
-
-
 def corrigir_geometrias(geoms: gpd.GeoSeries) -> tuple[gpd.GeoSeries, dict]:
     arr = shapely.force_2d(geoms.values)
     nulas = shapely.is_missing(arr) | shapely.is_empty(arr)
@@ -89,13 +71,16 @@ def corrigir_geometrias(geoms: gpd.GeoSeries) -> tuple[gpd.GeoSeries, dict]:
         )
     multi = np.array([para_multipolygon(g) for g in corrigidas], dtype=object)
     perdidas = int((~nulas & pd.isna(multi)).sum())
+    canon = geometrias_canonicas(multi)
     stats = {
         "geometrias_nulas_ou_vazias": int(nulas.sum()),
         "geometrias_invalidas_corrigidas": int(invalidas.sum()),
         "geometrias_perdidas_apos_correcao": perdidas,
-        "ainda_invalidas": int((~pd.isna(multi) & ~shapely.is_valid(multi)).sum()),
+        "geometrias_perdidas_na_grade": int((~pd.isna(multi) & pd.isna(canon)).sum()),
+        "grade_precisao_graus": config.GRADE_PRECISAO,
+        "ainda_invalidas": int((~pd.isna(canon) & ~shapely.is_valid(canon)).sum()),
     }
-    return gpd.GeoSeries(multi, index=geoms.index, crs=geoms.crs), stats
+    return gpd.GeoSeries(canon, index=geoms.index, crs=geoms.crs), stats
 
 
 def divergencia_area(area_ha: pd.Series, num_area: pd.Series) -> dict:
@@ -111,22 +96,20 @@ def divergencia_area(area_ha: pd.Series, num_area: pd.Series) -> dict:
 
 
 def gerar_id_registro(gdf: gpd.GeoDataFrame) -> pd.Series:
-    """Chave da linha. cod_imovel se repete na base publica (versao ativa e versao cancelada
-    por duplicidade), entao a chave e um hash de cod_imovel, situacao, area declarada e geometria.
-    Linhas identicas recebem sufixo ordinal. Mesma linha em snapshots diferentes gera o mesmo id."""
-    wkb = shapely.to_wkb(gdf.geometry.values, hex=False)
-    base = (
-        gdf["cod_imovel"].fillna("")
-        + "|"
-        + gdf["ind_status"].fillna("")
-        + "|"
-        + gdf["des_condic"].fillna("")
-        + "|"
-        + gdf["num_area"].round(4).astype(str)
-    )
+    """Chave interna de linha do lago (GeoParquet e indices). Nao e usada em prova.
+
+    cod_imovel se repete na base publica (versao ativa e versao cancelada por duplicidade), entao a
+    chave sai do registro canonico das colunas de conteudo (cod_imovel, ind_status, des_condic,
+    num_area, geometria canonica), sem dat_atuali: mesmo id em dois snapshots significa registro
+    inalterado, salvo dat_atuali. SHA-256 cortado em 16 hex so para manter o tamanho do lago; o id
+    usado nas provas e o id_versao, SHA-256 completo do registro inteiro (car_aberto/canonico.py).
+    Linhas identicas recebem sufixo ordinal; como sao identicas, a ordem nao muda o conteudo."""
+    geoms = geometrias_canonicas(gdf.geometry.values)
+    cols = [c for c in ("cod_imovel", "ind_status", "des_condic", "num_area") if c in gdf.columns]
+    regs = gdf[cols].to_dict("records")
     ids = [
-        hashlib.sha1(b.encode() + b"|" + (w or b"")).hexdigest()[:16]
-        for b, w in zip(base, wkb, strict=True)
+        chave_conteudo({**r, "geometry": g}, geometria_ja_canonica=True)[:16]
+        for r, g in zip(regs, geoms, strict=True)
     ]
     s = pd.Series(ids, index=gdf.index, dtype="string")
     ordem = s.groupby(s).cumcount()

@@ -19,6 +19,10 @@ CRS_AREA = (
     "+x_0=5000000 +y_0=10000000 +ellps=GRS80 +units=m +no_defs"
 )
 
+# Grade da geometria canonica, em graus (EPSG:4674). 1e-7 grau e cerca de 1,1 cm no equador.
+# Mudar a grade muda todos os id_versao e raizes: exige nova versao do esquema canonico.
+GRADE_PRECISAO = 1e-7
+
 # Encoding padrao quando o shapefile nao traz .cpg.
 ENCODING_PADRAO = "latin1"
 
