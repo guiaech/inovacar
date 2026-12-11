@@ -12,7 +12,7 @@ Todas as medições são reproduzíveis com os scripts citados. Máquina: notebo
 Entre as duas versões a camada pública de GO ganhou **6.611 linhas (+2,8%)**, contando linhas e não imóveis
 (a base tem códigos repetidos e cancelados). A consulta pública oferece para download só a versão atual de cada UF;
 quem não guardou a versão anterior perde essa trajetória. É isso que o histórico do CAR Aberto preserva.
-O diff por registro está em [historico.md](historico.md): 35.312 eventos em 21.304 imóveis no intervalo.
+O diff por registro está em [historico.md](historico.md): 34.780 eventos em 20.785 imóveis (8,4% da base de novembro) no intervalo.
 Ingestão de maio: [evidencias/ingestao_go_2026-05-03.json](evidencias/ingestao_go_2026-05-03.json)
 (1 geometria corrigida, divergência mediana de área 0,051%).
 
@@ -150,3 +150,25 @@ relatório de ingestão com a saída do `gpio check`: [evidencias/ingestao_go_20
 - As consultas com 1.000 linhas (15, 18 e 20) param no `limit`; os bytes medem a primeira página, não a resposta completa.
 - O p95 mistura tipos de consulta diferentes; as tabelas por tipo acima são a leitura correta.
 - Bytes lidos localmente indicam, mas não provam, a economia em Range Requests: a prova é a medição remota.
+
+## 5. Log verificável: tamanho da prova e tempos
+
+`uv run python scripts/medir_prova.py --fixture` e `uv run python scripts/medir_prova.py --sintetico 246211`.
+Medido em 2026-12-11 num ambiente Linux de 4 núcleos, não no notebook das seções anteriores; trate os tempos como ordem de grandeza.
+
+| Item | Fixture (200 linhas) | Árvore sintética do tamanho de GO (246.211 folhas) |
+|---|---:|---:|
+| Montar a árvore do snapshot | 0,06 s (com leitura do GeoParquet e assinatura) | 0,48 s |
+| Hashes no caminho de inclusão | | 18 |
+| Prova de snapshot, mediana | | 4.289 bytes |
+| Prova completa (checkpoint, log, snapshot e registro com geometria), mediana | 4.019 bytes | |
+| Prova completa sem o registro, mediana | 2.845 bytes | |
+| Verificação offline, mediana | 0,42 ms (inclui recalcular `id_versao` do registro) | 0,066 ms (só a prova de snapshot) |
+
+O caminho cresce com log2 do número de folhas, então a prova de GO real deve ficar na mesma faixa da árvore sintética
+mais o tamanho do registro. A medição com o GO real de novembro está pendente: exige reingerir com o código novo na máquina
+que tem o dado bruto (`scripts/medir_prova.py --uf go --snapshot 2026-11-01`).
+
+Impacto da grade de 1e-7 grau na fixture (`scripts/medir_grade.py`): variação de área mediana 0,00053%, p95 0,0044%,
+máximo 0,0084%, nenhuma geometria perdida. É duas ordens de grandeza abaixo da divergência de área da seção 2 (0,046%).
+A medição em GO completo está pendente pelo mesmo motivo.
