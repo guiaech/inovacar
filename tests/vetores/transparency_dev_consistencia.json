@@ -1,0 +1,1309 @@
+[
+{
+"arquivo": "consistency/0/happy-path.json",
+"desc": "happy path",
+"proof": null,
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"size1": 1,
+"size2": 1,
+"wantErr": false
+},
+{
+"arquivo": "consistency/1/empty-proof.json",
+"desc": "empty proof",
+"proof": [],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/happy-path.json",
+"desc": "happy path",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": false
+},
+{
+"arquivo": "consistency/1/modified-proof@0-bit-@4.json",
+"desc": "modified proof@0 bit @4",
+"proof": [
+"hqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/modified-proof@1-bit-@4.json",
+"desc": "modified proof@1 bit @4",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Twg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/modified-proof@2-bit-@4.json",
+"desc": "modified proof@2 bit @4",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"e0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/preceding-garbage.json",
+"desc": "preceding garbage",
+"proof": [
+"",
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/preceding-proof-@0.json",
+"desc": "preceding proof @0",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/preceding-root1.json",
+"desc": "preceding root1",
+"proof": [
+"bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/preceding-root2.json",
+"desc": "preceding root2",
+"proof": [
+"XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/size1-XOR-@2.json",
+"desc": "size1 XOR @2",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 3,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/size1-plus-@1.json",
+"desc": "size1 plus @1",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 2,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/size1-sub-@1.json",
+"desc": "size1 sub @1",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 0,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/size2-div-@2.json",
+"desc": "size2 div @2",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 4,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/size2-mul-@2.json",
+"desc": "size2 mul @2",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 16,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/swapped-roots.json",
+"desc": "swapped roots",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"root2": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/trailing-garbage.json",
+"desc": "trailing garbage",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ=",
+""
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/trailing-root1.json",
+"desc": "trailing root1",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ=",
+"bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/trailing-root2.json",
+"desc": "trailing root2",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ=",
+"XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/truncated-proof.json",
+"desc": "truncated proof",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/wrong-root1.json",
+"desc": "wrong root1",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "V3JvbmdSb290",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/1/wrong-root2.json",
+"desc": "wrong root2",
+"proof": [
+"lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"a0eq8p7jwq+a+Im8H7klTavTEXfxYjLdaqsDXKOb9uQ="
+],
+"root1": "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=",
+"root2": "V3JvbmdSb290",
+"size1": 1,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/empty-proof.json",
+"desc": "empty proof",
+"proof": [],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/happy-path.json",
+"desc": "happy path",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": false
+},
+{
+"arquivo": "consistency/2/modified-proof@0-bit-@4.json",
+"desc": "modified proof@0 bit @4",
+"proof": [
+"HrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/modified-proof@1-bit-@4.json",
+"desc": "modified proof@1 bit @4",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"2oVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/modified-proof@2-bit-@4.json",
+"desc": "modified proof@2 bit @4",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"w37kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/preceding-garbage.json",
+"desc": "preceding garbage",
+"proof": [
+"",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/preceding-proof-@0.json",
+"desc": "preceding proof @0",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/preceding-root1.json",
+"desc": "preceding root1",
+"proof": [
+"duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/preceding-root2.json",
+"desc": "preceding root2",
+"proof": [
+"XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/size1-XOR-@2.json",
+"desc": "size1 XOR @2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 4,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/size1-plus-@1.json",
+"desc": "size1 plus @1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 7,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/size1-sub-@1.json",
+"desc": "size1 sub @1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 5,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/size2-div-@2.json",
+"desc": "size2 div @2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 4,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/size2-mul-@2.json",
+"desc": "size2 mul @2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 16,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/swapped-roots.json",
+"desc": "swapped roots",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"root2": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/trailing-garbage.json",
+"desc": "trailing garbage",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc=",
+""
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/trailing-root1.json",
+"desc": "trailing root1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc=",
+"duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/trailing-root2.json",
+"desc": "trailing root2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc=",
+"XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/truncated-proof.json",
+"desc": "truncated proof",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/wrong-root1.json",
+"desc": "wrong root1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "V3JvbmdSb290",
+"root2": "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/2/wrong-root2.json",
+"desc": "wrong root2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"yoVOoSjtBQtBs1/8G4e46yveRh6eO1WW7Oa51ZdaCuA=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "V3JvbmdSb290",
+"size1": 6,
+"size2": 8,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/empty-proof.json",
+"desc": "empty proof",
+"proof": [],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/happy-path.json",
+"desc": "happy path",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": false
+},
+{
+"arquivo": "consistency/3/modified-proof@0-bit-@4.json",
+"desc": "modified proof@0 bit @4",
+"proof": [
+"Twg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/modified-proof@1-bit-@4.json",
+"desc": "modified proof@1 bit @4",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"rBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/preceding-garbage.json",
+"desc": "preceding garbage",
+"proof": [
+"",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/preceding-proof-@0.json",
+"desc": "preceding proof @0",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/preceding-root1.json",
+"desc": "preceding root1",
+"proof": [
+"+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/preceding-root2.json",
+"desc": "preceding root2",
+"proof": [
+"Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/size1-XOR-@2.json",
+"desc": "size1 XOR @2",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 0,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/size1-plus-@1.json",
+"desc": "size1 plus @1",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 3,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/size1-sub-@1.json",
+"desc": "size1 sub @1",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 1,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/size2-div-@2.json",
+"desc": "size2 div @2",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 2,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/size2-mul-@2.json",
+"desc": "size2 mul @2",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 10,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/swapped-roots.json",
+"desc": "swapped roots",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"root2": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/trailing-garbage.json",
+"desc": "trailing garbage",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms=",
+""
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/trailing-root1.json",
+"desc": "trailing root1",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms=",
+"+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/trailing-root2.json",
+"desc": "trailing root2",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms=",
+"Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/truncated-proof.json",
+"desc": "truncated proof",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/wrong-root1.json",
+"desc": "wrong root1",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "V3JvbmdSb290",
+"root2": "Tju7H3tHjc/nH7YxYxUZo7yhLJrvyhYSv85ME6hiZNQ=",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/3/wrong-root2.json",
+"desc": "wrong root2",
+"proof": [
+"Xwg/ChozygdqlSeYMlgNs+DvRYS9/x9UyKNg9Q3jAx4=",
+"vBoGQ7EuTS18d5GPROD095qDi2z57FtcKD4fTYhZnms="
+],
+"root1": "+sVCA+fMaWzw38tCySodnbr3CtnmIfS9jZhmLwDjwSU=",
+"root2": "V3JvbmdSb290",
+"size1": 2,
+"size2": 5,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/empty-proof.json",
+"desc": "empty proof",
+"proof": [],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/happy-path.json",
+"desc": "happy path",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": false
+},
+{
+"arquivo": "consistency/4/modified-proof@0-bit-@4.json",
+"desc": "modified proof@0 bit @4",
+"proof": [
+"HrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/modified-proof@1-bit-@4.json",
+"desc": "modified proof@1 bit @4",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"oIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/modified-proof@2-bit-@4.json",
+"desc": "modified proof@2 bit @4",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"w37kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/preceding-garbage.json",
+"desc": "preceding garbage",
+"proof": [
+"",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/preceding-proof-@0.json",
+"desc": "preceding proof @0",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/preceding-root1.json",
+"desc": "preceding root1",
+"proof": [
+"duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/preceding-root2.json",
+"desc": "preceding root2",
+"proof": [
+"3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/size1-XOR-@2.json",
+"desc": "size1 XOR @2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 4,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/size1-plus-@1.json",
+"desc": "size1 plus @1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 7,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/size1-sub-@1.json",
+"desc": "size1 sub @1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 5,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/size2-div-@2.json",
+"desc": "size2 div @2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 3,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/size2-mul-@2.json",
+"desc": "size2 mul @2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 14,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/swapped-roots.json",
+"desc": "swapped roots",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"root2": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/trailing-garbage.json",
+"desc": "trailing garbage",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc=",
+""
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/trailing-root1.json",
+"desc": "trailing root1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc=",
+"duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/trailing-root2.json",
+"desc": "trailing root2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc=",
+"3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/truncated-proof.json",
+"desc": "truncated proof",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/wrong-root1.json",
+"desc": "wrong root1",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "V3JvbmdSb290",
+"root2": "3bib5AOAnjJXUNPSY814kpwpQreUKjS3fhIslZSnTIw=",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/4/wrong-root2.json",
+"desc": "wrong root2",
+"proof": [
+"DrxdNDf74tsVi58Sah0RjjCBgQMdCpSfje3t68VY72o=",
+"sIaT7C5yFZcTBkHoIR5+7cy0wmQTlj7ubB4u0W/7Gl8=",
+"037kGJdt2VdTwcc4Yrk5j6Kiz5tP8P3+izDNlSCWFLc="
+],
+"root1": "duZ9rbzfHhDht03cYIq9L5jfsW+851J3tSMqEn8gh+8=",
+"root2": "V3JvbmdSb290",
+"size1": 6,
+"size2": 7,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/consistency-check-on-empty-tree-size1-is-zero-is-useless.json",
+"desc": "consistency check on empty tree (size1 is zero) is useless",
+"proof": [
+"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+],
+"root1": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"root2": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"size1": 0,
+"size2": 1,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/roots-do-not-match-and-sizes-are-zero.json",
+"desc": "roots do not match and sizes are zero",
+"proof": [],
+"root1": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 0,
+"size2": 0,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/roots-do-not-not-match-and-sizes-are-one.json",
+"desc": "roots do not not match and sizes are one",
+"proof": [],
+"root1": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 1,
+"size2": 1,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/size1-is-greater-than-size2-again.json",
+"desc": "size1 is greater than size2 again",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAx",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 2,
+"size2": 1,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/size1-is-greater-than-size2.json",
+"desc": "size1 is greater than size2",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAx",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 1,
+"size2": 0,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/size1-is-zero-and-does-not-equal-size2.json",
+"desc": "size1 is zero and does not equal size2",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAx",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 0,
+"size2": 1,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/size1-is-zero-and-size2-is-not-zero.json",
+"desc": "size1 is zero and size2 is not zero",
+"proof": [],
+"root1": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 0,
+"size2": 1,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/sizes-are-equal-one-and-proof-is-empty.json",
+"desc": "sizes are equal (one) and proof is empty",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAy",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 1,
+"size2": 1,
+"wantErr": false
+},
+{
+"arquivo": "consistency/additional/sizes-are-equal-one-but-roots-are-not.json",
+"desc": "sizes are equal (one) but roots are not",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAx",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 1,
+"size2": 1,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/sizes-are-equal-zero-and-proof-is-empty.json",
+"desc": "sizes are equal (zero) and proof is empty",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAx",
+"root2": "ZG9uJ3QgY2FyZSAx",
+"size1": 0,
+"size2": 0,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/sizes-are-equal-zero-but-roots-are-not.json",
+"desc": "sizes are equal (zero) but roots are not",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAx",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 0,
+"size2": 0,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/sizes-do-not-watch-and-proof-is-empty.json",
+"desc": "sizes do not watch and proof is empty",
+"proof": [],
+"root1": "ZG9uJ3QgY2FyZSAx",
+"root2": "ZG9uJ3QgY2FyZSAy",
+"size1": 1,
+"size2": 2,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/sizes-match-but-proof-is-not-empty-and-sizes-are-one.json",
+"desc": "sizes match but proof is not empty and sizes are one",
+"proof": [
+"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+],
+"root1": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"root2": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"size1": 1,
+"size2": 1,
+"wantErr": true
+},
+{
+"arquivo": "consistency/additional/sizes-match-but-proof-is-not-empty-and-sizes-are-zero.json",
+"desc": "sizes match but proof is not empty and sizes are zero",
+"proof": [
+"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+],
+"root1": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"root2": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+"size1": 0,
+"size2": 0,
+"wantErr": true
+}
+]
