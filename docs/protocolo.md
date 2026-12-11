@@ -1,0 +1,137 @@
+# Protocolo do log verificável (v1)
+
+Este documento especifica como o CAR Aberto registra cada snapshot de forma que qualquer pessoa possa verificar, offline,
+se um imóvel estava ou não num snapshot e se o histórico publicado não foi reescrito. O código de referência está em
+`car_aberto/canonico.py` e `car_aberto/log/`.
+
+## O que o log prova e o que não prova
+
+Prova:
+
+- que o CAR Aberto observou na fonte pública, na data do snapshot, exatamente estes registros (bytes canônicos e hash);
+- que um `cod_imovel` estava presente, com quais versões, ou ausente daquele snapshot;
+- que o log só cresceu: um checkpoint mais novo contém todos os anteriores sem alteração.
+
+Não prova:
+
+- que o dado declarado é verdadeiro (o CAR é autodeclaratório);
+- a situação atual do imóvel no Sicar nem a validade para crédito, que continuam sendo consultadas no Sicar ou no SICOR;
+- nada com valor de certidão oficial: a assinatura é do CAR Aberto, não do Serviço Florestal Brasileiro.
+
+Ver também [limites.md](limites.md).
+
+## 1. Registro canônico v1
+
+Cada linha do snapshot vira uma sequência de bytes determinística:
+
+```
+CARABERTO-REGISTRO-V1\n  ||  campo_1 || campo_2 || ... || campo_13
+```
+
+As colunas entram sempre nesta ordem: `cod_imovel`, `cod_tema`, `nom_tema`, `mod_fiscal`, `num_area`, `ind_status`,
+`ind_tipo`, `des_condic`, `municipio`, `cod_estado`, `dat_criaca`, `dat_atuali`, `geometry`.
+
+Cada campo é `tag (1 byte) || comprimento (uint32 big-endian) || valor`:
+
+| Tag | Tipo | Valor |
+|---:|---|---|
+| 0 | nulo | vazio |
+| 1 | texto | UTF-8 normalizado em NFC |
+| 2 | número | float64 big-endian; NaN vira nulo, -0,0 vira 0,0 |
+| 3 | data | ISO 8601 `AAAA-MM-DD` |
+| 4 | geometria | WKB ISO, little-endian, 2D |
+
+Geometria canônica: `make_valid`, conversão para MultiPolygon, `set_precision` numa grade de 1e-7 grau, MultiPolygon de
+novo e `normalize`. Geometria vazia depois disso vira nulo.
+
+### Escolha da grade
+
+1e-7 grau equivale a cerca de 1 cm no terreno. Medido na fixture de
+testes com `scripts/medir_grade.py` (200 geometrias de GO):
+
+| Grade | Variação de área, mediana | p95 | Máximo | Geometrias perdidas |
+|---|---:|---:|---:|---:|
+| 1e-8 grau | 0,000055% | | | 0 |
+| 1e-7 grau (escolhida) | 0,00053% | 0,0044% | 0,0084% | 0 |
+| 1e-6 grau | 0,0054% | | | 0 |
+
+A variação na grade escolhida fica duas ordens de grandeza abaixo da divergência entre a área calculada e `num_area`
+(mediana 0,046%, [metricas.md](metricas.md)). A medição em GO completo está pendente.
+
+## 2. Identidade
+
+- `id_versao` = SHA-256 dos bytes canônicos, 64 caracteres hex. É o identificador usado em todas as provas.
+- `id_registro` continua sendo a chave interna do lago (16 hex, sem `dat_atuali`, usada pelo diff). Agora é derivado de
+  SHA-256 das colunas de conteúdo e nunca aparece numa prova.
+
+## 3. Árvore Merkle
+
+Árvore de RFC 9162, seção 2.1, com SHA-256:
+
+- folha: `SHA-256(0x00 || dado)`
+- nó: `SHA-256(0x01 || esquerda || direita)`
+- árvore vazia: `SHA-256("")`
+
+Provas de inclusão (seção 2.1.3) e de consistência (seção 2.1.4) seguem os algoritmos de verificação da RFC.
+A implementação passa nos vetores de teste públicos do transparency-dev/merkle ([tests/vetores](../tests/vetores)).
+
+## 4. Raiz por snapshot
+
+Uma árvore por par (UF, data). As folhas são ordenadas por (`cod_imovel`, `id_versao`) e cada dado de folha é:
+
+```
+CARABERTO-FOLHA-V1\n || comprimento de cod_imovel (uint16 big-endian) || cod_imovel (UTF-8) || id_versao (32 bytes)
+```
+
+Prova de um código: todas as folhas daquele código mais a vizinha anterior e a posterior, em índices consecutivos, cada
+uma com seu caminho de inclusão. Como as folhas estão ordenadas e os índices são contíguos, o verificador sabe que não há
+outra versão do código escondida. Sem folhas do código, as duas vizinhas adjacentes provam a ausência (ou a primeira e a
+última folha, nas pontas).
+
+## 5. Log global
+
+O log é append-only. Cada entrada é o compromisso de um snapshot em JSON canônico (chaves ordenadas, sem espaços, ASCII):
+
+```json
+{"contagem":246211,"data_snapshot":"2026-11-01","fonte":"...","raiz":"<hex>","sha256_manifest":"<hex>","uf":"go","versao":"car-aberto/compromisso/v1","versao_esquema":"registro-v1"}
+```
+
+A folha do log é o hash RFC 9162 desses bytes. O mesmo (UF, data, esquema) não pode entrar duas vezes.
+Snapshots devem ser publicados em ordem cronológica.
+
+## 6. Checkpoint assinado
+
+Formato C2SP tlog-checkpoint, três linhas:
+
+```
+github.com/guiaech/inovacar/log
+<tamanho do log>
+<raiz em base64>
+```
+
+Assinado como C2SP signed-note com Ed25519 (tipo de chave 0x01). A linha de assinatura começa com o caractere U+2014
+exigido pela especificação, um espaço, o nome da chave, um espaço e base64(id_chave || assinatura), onde
+id_chave = SHA-256(nome || 0x0A || 0x01 || chave_publica)[:4].
+
+A chave pública fica em `docs/chave_publica.txt` no formato de chave de verificação do signed-note. A chave privada nunca
+entra no repositório: fica em `~/.car-aberto/chave_privada` (permissão 600) ou na variável `CAR_ABERTO_CHAVE`.
+
+Opcionalmente, cada checkpoint recebe um carimbo de tempo RFC 3161 de uma TSA pública (`--carimbo`), gravado ao lado
+como `.tsr`.
+
+## 7. Formato da prova
+
+`car-aberto provar` gera um JSON `car-aberto/prova/v1` com: os registros do código (com a geometria em WKB hex), a prova
+de snapshot, o compromisso do snapshot, o caminho de inclusão no log e o checkpoint assinado.
+
+`car-aberto verificar` checa, nesta ordem: a assinatura e a origem do checkpoint; a inclusão do compromisso no log; a prova
+de snapshot contra a raiz do compromisso; e recalcula o `id_versao` de cada registro, que precisa bater com as folhas.
+Qualquer falha encerra com código 2.
+
+`car-aberto consistencia --desde N` gera `car-aberto/consistencia/v1`, que prova que o checkpoint atual estende o de
+tamanho N.
+
+## 8. Números
+
+Ver [metricas.md](metricas.md), seção 5. Na árvore sintética do tamanho de GO (246.211 folhas) o caminho tem 18 hashes,
+a prova de snapshot tem cerca de 4,3 kB e verifica em menos de 1 ms.
