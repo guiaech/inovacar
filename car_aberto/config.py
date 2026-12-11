@@ -9,6 +9,15 @@ DIR_PARQUET = DIR_DADOS / "parquet"
 DIR_H3 = DIR_DADOS / "h3"
 DIR_CODIGO = DIR_DADOS / "codigo"
 DIR_RELATORIOS = DIR_DADOS / "relatorios"
+DIR_LOG = DIR_DADOS / "log"
+
+# Log de transparencia. A origem e o nome da chave que assina os checkpoints (C2SP signed-note).
+ORIGEM_LOG = "github.com/guiaech/inovacar/log"
+# Chave privada fica fora do repositorio. Ver car_aberto/log/checkpoint.py.
+ARQUIVO_CHAVE_PADRAO = "~/.car-aberto/chave_privada"
+ARQUIVO_CHAVE_PUBLICA = RAIZ / "docs" / "chave_publica.txt"
+# TSA publica e gratuita para o carimbo RFC 3161 (so usada com --carimbo).
+URL_TSA = "https://freetsa.org/tsr"
 
 # CRS de armazenamento: SIRGAS 2000 geografico, igual ao Sicar. Nunca converter para 4326.
 CRS_BASE = "EPSG:4674"

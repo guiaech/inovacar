@@ -16,6 +16,7 @@ dependencies = [
     "h3>=4.1",
     "numpy>=1.26",
     "fsspec>=2026.9.0",
+    "cryptography>=43",
 ]
 
 [dependency-groups]
