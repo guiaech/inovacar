@@ -1,0 +1,23 @@
+{
+  "data": "2026-12-20",
+  "nota": "2o envio do dia: os 22 objetos de dados e log ja tinham subido (366,7 MB em 14,6 s) e foram pulados por SHA-256; aqui sobe a API estatica",
+  "uf": "go",
+  "objetos": 490751,
+  "enviados": 490729,
+  "pulados": 22,
+  "mb_enviados": 4740.5,
+  "mb_total": 5107.2,
+  "segundos": 5885.4,
+  "cors": {
+    "put_bucket_cors": "AccessDenied",
+    "preflight": {
+      "ok": true,
+      "metodos": [
+        "GET",
+        "HEAD"
+      ],
+      "headers": "range"
+    }
+  },
+  "simulado": false
+}
