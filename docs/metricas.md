@@ -172,3 +172,27 @@ que tem o dado bruto (`scripts/medir_prova.py --uf go --snapshot 2026-11-01`).
 Impacto da grade de 1e-7 grau na fixture (`scripts/medir_grade.py`): variação de área mediana 0,00053%, p95 0,0044%,
 máximo 0,0084%, nenhuma geometria perdida. É duas ordens de grandeza abaixo da divergência de área da seção 2 (0,046%).
 A medição em GO completo está pendente pelo mesmo motivo.
+
+## 6. Benchmark remoto: as mesmas 20 consultas lendo do R2 (2026-12-20)
+
+Leitura com DuckDB 1.5.6 e httpfs, direto do bucket público (`r2.dev`), sem servidor de aplicação.
+Os bytes são o Content-Length de cada resposta, tirado do log HTTP do próprio DuckDB.
+"Frio" significa conexão nova a cada consulta; "quente" é a repetição na mesma conexão.
+Cliente Windows numa conexão doméstica no Brasil.
+Evidência: [evidencias/bench_remoto_go_2026-12-20.json](evidencias/bench_remoto_go_2026-12-20.json).
+Script: `scripts/bench_remoto.py`.
+
+| Medida | Valor |
+|---|---:|
+| Bytes por consulta, mediana | 4,0 MB (2,4% do zip de 168,6 MB) |
+| Requisições por consulta, mediana | 63,5 |
+| Latência a frio, p50 / p95 | 3,1 s / 5,3 s |
+| Latência quente, p50 / p95 | 0,49 s / 0,60 s |
+| GET na API estática (`imoveis/{cod}.json`), p50 | 250 ms, 2,1 KB |
+
+Os bytes batem com o benchmark local (mediana de 4,0 MB), o que confirma que os Range Requests leem só os row groups necessários.
+A latência a frio é dominada pelo tempo de ida e volta ao `r2.dev`: uma consulta por código faz 13 requisições,
+e as fases de rodapé, índice e dados são sequenciais.
+O `r2.dev` não tem cache da Cloudflare e é limitado por taxa.
+Os próximos passos são um domínio próprio com cache e o teste de carga com k6.
+Dois filtros sem recorte espacial (`ind_tipo=AST` e faixa de área e módulo fiscal) leem o arquivo quase inteiro, como no benchmark local.
