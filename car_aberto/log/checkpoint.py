@@ -104,8 +104,10 @@ class LogGlobal:
     def gravar_checkpoint(self, nota: str) -> Path:
         tamanho = ler_checkpoint(nota.split("\n\n")[0] + "\n").tamanho
         (self.dir / "checkpoints").mkdir(parents=True, exist_ok=True)
-        (self.dir / "checkpoints" / f"{tamanho}.txt").write_text(nota, encoding="utf-8")
-        (self.dir / "checkpoint").write_text(nota, encoding="utf-8")
+        (self.dir / "checkpoints" / f"{tamanho}.txt").write_text(
+            nota, encoding="utf-8", newline="\n"
+        )
+        (self.dir / "checkpoint").write_text(nota, encoding="utf-8", newline="\n")
         return self.dir / "checkpoint"
 
 

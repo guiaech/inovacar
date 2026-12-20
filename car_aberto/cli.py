@@ -96,7 +96,7 @@ def publicar(
     indice = log.adicionar(entrada)
     snap.gravar(destino / "folhas.parquet")
     (destino / "compromisso.json").write_text(
-        json.dumps(entrada, indent=2, ensure_ascii=False), encoding="utf-8"
+        json.dumps(entrada, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
     )
     nota = assinante.assinar(log.texto_checkpoint())
     arq_cp = log.gravar_checkpoint(nota)
@@ -344,10 +344,10 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         privada, publica = gerar_chave(a.nome)
         arq.parent.mkdir(parents=True, exist_ok=True)
-        arq.write_text(privada + "\n", encoding="ascii")
+        arq.write_text(privada + "\n", encoding="ascii", newline="\n")
         arq.chmod(0o600)
         a.publica.parent.mkdir(parents=True, exist_ok=True)
-        a.publica.write_text(publica + "\n", encoding="ascii")
+        a.publica.write_text(publica + "\n", encoding="ascii", newline="\n")
         print(f"privada: {arq}\npublica: {a.publica}\n{publica}")
         return 0
     if a.comando == "publicar":
@@ -361,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
             res = provar_consistencia(a.desde)
         texto = json.dumps(res, ensure_ascii=False, indent=1)
         if a.saida:
-            a.saida.write_text(texto, encoding="utf-8")
+            a.saida.write_text(texto, encoding="utf-8", newline="\n")
             print(f"{a.saida} ({a.saida.stat().st_size} bytes)")
         else:
             print(texto)

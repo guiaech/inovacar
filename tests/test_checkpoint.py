@@ -109,3 +109,13 @@ def test_pedido_carimbo_igual_ao_openssl():
         check=True,
     ).stdout
     assert pedido_carimbo(resumo) == ref
+
+
+def test_checkpoint_gravado_com_lf(tmp_path):
+    """C2SP signed-note exige LF; no Windows write_text traduziria para CRLF."""
+    priv, _ = gerar_chave("teste.local/lf")
+    log = LogGlobal(tmp_path, "teste.local/lf")
+    log.adicionar(compromisso("go", "2026-11-01", "registro-v1", bytes(32), 0, None, "teste"))
+    log.gravar_checkpoint(Assinante.de_texto(priv).assinar(log.texto_checkpoint()))
+    for arq in [tmp_path / "checkpoint", tmp_path / "checkpoints" / "1.txt"]:
+        assert b"\r" not in arq.read_bytes()
