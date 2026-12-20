@@ -33,8 +33,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import geopandas as gpd
 import pandas as pd
+import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import shapely
 
@@ -114,6 +115,18 @@ def _valor(v):
 
 def _json(obj) -> bytes:
     return (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+
+
+MARCA_GEO = "\u0000geometria:"
+
+
+def _json_geo(obj, geometrias: list[str | None]) -> bytes:
+    """Serializa trocando cada marcador pelo GeoJSON da geometria ja em texto (shapely)."""
+    texto = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    for i, g in enumerate(geometrias):
+        if g is not None:
+            texto = texto.replace(json.dumps(f"{MARCA_GEO}{i}"), g, 1)
+    return (texto + "\n").encode("utf-8")
 
 
 @dataclass
@@ -261,8 +274,8 @@ class Gerador:
         obs: dict[tuple[str, str], list] = {}
         ultimo: dict[str, str] = {}
         for s in self.snapshots:
-            df = pd.read_parquet(dir_saida(self.uf, s, self.dir_parquet), columns=COLUNAS_VERSAO)
-            for r in df.to_dict("records"):
+            arq = dir_saida(self.uf, s, self.dir_parquet)
+            for r in pq.read_table(arq, columns=COLUNAS_VERSAO).to_pylist():
                 k = (str(r["cod_imovel"]), str(r["id_registro"]))
                 if k in obs:
                     obs[k][1], obs[k][2] = s, r
@@ -284,28 +297,32 @@ class Gerador:
         return versoes, ultimo
 
     def _linhas(self, ultimo: dict[str, str]) -> tuple[dict, dict, list[float], int]:
-        """Linhas completas (com geometria) do ultimo snapshot em que cada codigo aparece."""
+        """Linhas (sem geometria) e GeoJSON da geometria, como texto, do ultimo snapshot em que
+        cada codigo aparece. pyarrow direto: sem GeoDataFrame nem json.loads por geometria."""
         linhas: dict[str, list[dict]] = defaultdict(list)
-        geoms: dict[str, list] = defaultdict(list)
+        geoms: dict[str, list[str | None]] = defaultdict(list)
         bbox, n_atual = None, 0
         for s in reversed(self.snapshots):
             alvo = {c for c, u in ultimo.items() if u == s}
             if not alvo:
                 continue
-            gdf = gpd.read_parquet(dir_saida(self.uf, s, self.dir_parquet))
+            arq = dir_saida(self.uf, s, self.dir_parquet)
+            t = pq.read_table(arq)
+            t = t.drop_columns([c for c in ("bbox",) if c in t.column_names])
+            if s != self.atual:
+                t = t.filter(pc.is_in(t["cod_imovel"], value_set=pa.array(sorted(alvo))))
+            g = shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False))
             if s == self.atual:
-                bbox = [round(float(x), 7) for x in gdf.total_bounds]
-                n_atual = len(gdf)
-            else:
-                gdf = gdf[gdf["cod_imovel"].isin(alvo)]
-            gj = shapely.to_geojson(gdf.geometry.values)
-            for reg, g in zip(gdf.to_dict("records"), gj, strict=True):
+                bbox = [round(float(x), 7) for x in shapely.total_bounds(g)]
+                n_atual = t.num_rows
+            gj = shapely.to_geojson(g)
+            for reg, txt in zip(t.drop_columns(["geometry"]).to_pylist(), gj, strict=True):
                 cod = str(reg["cod_imovel"])
                 linhas[cod].append(reg)
-                geoms[cod].append(None if g is None else json.loads(g))
+                geoms[cod].append(None if txt is None else str(txt))
         return linhas, geoms, bbox, n_atual
 
-    def feature(self, linha: dict, geometria: dict | None) -> dict:
+    def feature(self, linha: dict, geometria: str | dict | None) -> dict:
         props = {k: _valor(v) for k, v in linha.items() if k != "geometry"}
         return {
             "type": "Feature",
@@ -315,10 +332,12 @@ class Gerador:
         }
 
     def documento_imovel(
-        self, cod: str, linhas: list[dict], geoms: list[dict | None], versoes: list[dict]
+        self, cod: str, linhas: list[dict], geoms: list[str | None], versoes: list[dict]
     ) -> dict:
+        """Documento com marcadores no lugar das geometrias; _json_geo troca pelo GeoJSON cru."""
         chave = chave_codigo(cod)
-        feats = [self.feature(li, g) for li, g in zip(linhas, geoms, strict=True)]
+        marcas = [None if g is None else f"{MARCA_GEO}{i}" for i, g in enumerate(geoms)]
+        feats = [self.feature(li, m) for li, m in zip(linhas, marcas, strict=True)]
         ids = {li["id_registro"] for li in linhas}
         links = [
             {
@@ -386,7 +405,10 @@ class Gerador:
         yield "collections/imoveis.json", _json(colecao)
 
         eventos = self._eventos()
-        ev_por_cod = {c: g for c, g in eventos.groupby("cod_imovel")} if len(eventos) else {}
+        ev_por_cod: dict[str, list[dict]] = defaultdict(list)
+        if len(eventos):
+            for r in eventos.to_dict("records"):
+                ev_por_cod[r["cod_imovel"]].append(r)
         dicas = self._dicas_log()
         vistos: set[str] = set()
         for cod in sorted(versoes):
@@ -395,7 +417,7 @@ class Gerador:
                 raise ValueError(f"chave repetida ignorando caixa: {chave}")
             vistos.add(chave.lower())
             doc = self.documento_imovel(cod, linhas[cod], geoms[cod], versoes[cod])
-            yield f"imoveis/{chave}.json", _json(doc)
+            yield f"imoveis/{chave}.json", _json_geo(doc, geoms[cod])
             hist = self.historico(cod, versoes[cod], ev_por_cod.get(cod), dicas)
             yield f"imoveis/{chave}/historico.json", _json(hist)
 
@@ -404,14 +426,17 @@ class Gerador:
         yield "filtros/mudou_situacao_ultimo_mes.json", _json(mudou_situacao(self, eventos))
 
     @staticmethod
-    def alteracoes(eventos: pd.DataFrame | None) -> list[dict]:
-        if eventos is None or eventos.empty:
+    def alteracoes(eventos: list[dict] | None) -> list[dict]:
+        if not eventos:
             return []
         ordem = {t: i for i, t in enumerate(PRIORIDADE)}
+        grupos: dict[str, list[dict]] = defaultdict(list)
+        for r in eventos:
+            grupos[r["id_alteracao"]].append(r)
         out = []
-        for ida, g in eventos.groupby("id_alteracao", sort=False):
-            g = g.sort_values("tipo_evento", key=lambda s: s.map(ordem), kind="stable")
-            p = g.iloc[0]
+        for ida, g in grupos.items():
+            g = sorted(g, key=lambda r: ordem.get(r["tipo_evento"], 99))
+            p = g[0]
             out.append(
                 {
                     "id_alteracao": ida,
@@ -428,7 +453,7 @@ class Gerador:
                             "de": _valor(r["valor_anterior"]),
                             "para": _valor(r["valor_atual"]),
                         }
-                        for r in g.to_dict("records")
+                        for r in g
                     ],
                 }
             )
@@ -441,7 +466,7 @@ class Gerador:
         self,
         cod: str,
         versoes: list[dict],
-        eventos: pd.DataFrame | None,
+        eventos: list[dict] | None,
         dicas: dict[str, dict],
     ) -> dict:
         chave = chave_codigo(cod)
@@ -502,13 +527,12 @@ class Gerador:
             sha = hashlib.sha256(dados).hexdigest()
             atual[chave] = sha
             total += len(dados)
-            arq = destino / rel
-            if anterior.get(chave) == sha and arq.exists():
+            if anterior.get(chave) == sha:  # ja publicado igual: nem toca no disco
                 continue
-            if anterior.get(chave) != sha or not arq.exists():
-                arq.parent.mkdir(parents=True, exist_ok=True)
-                arq.write_bytes(dados)
-                escritos += 1
+            arq = destino / rel
+            arq.parent.mkdir(parents=True, exist_ok=True)
+            arq.write_bytes(dados)
+            escritos += 1
         removidos = sorted(set(anterior) - set(atual))
         for chave in removidos:
             (destino / chave.removeprefix(PREFIXO_API + "/")).unlink(missing_ok=True)

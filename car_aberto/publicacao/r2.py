@@ -179,7 +179,7 @@ class Resultado:
     pulados: int = 0
     removidos: int = 0
     bytes_enviados: int = 0
-    bytes_total: int = 0
+    bytes_total: int = 0  # dos objetos que precisaram subir
 
 
 def cliente(env: dict[str, str]):
@@ -296,9 +296,11 @@ def enviar(
     def um(item: tuple[Path, str]) -> tuple[str, str, int, bool]:
         arq, chave = item
         sha = shas.get(chave) or sha256_arquivo(arq)
-        tam = arq.stat().st_size
         enviar_ = remoto.get(chave) != sha
-        if enviar_ and not simular:
+        if not enviar_:  # igual ao publicado: o arquivo local nem precisa existir
+            return chave, sha, 0, False
+        tam = arq.stat().st_size
+        if not simular:
             with arq.open("rb") as f:
                 s3.put_object(
                     Bucket=bucket,
