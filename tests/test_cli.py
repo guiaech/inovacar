@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import shutil
 
 import pytest
@@ -133,7 +134,7 @@ def test_consistencia_e_log_reescrito(lago, chaves, tmp_path):
     copia = tmp_path / "log"
     shutil.copytree(lago["dir_log"], copia)
     arq = copia / "entradas.jsonl"
-    linhas = arq.read_text().splitlines()
+    linhas = arq.read_text(encoding="utf-8").splitlines()
     linhas[0] = linhas[0].replace('"fonte":"fixture"', '"fonte":"reescrita"')
     arq.write_text("\n".join(linhas) + "\n")
     from car_aberto.log.checkpoint import LogGlobal
@@ -159,6 +160,7 @@ def test_cli_verificar_por_arquivo(lago, chaves, tmp_path, capsys):
 def test_cli_chave_nao_sobrescreve(tmp_path):
     priv, pub = tmp_path / "priv", tmp_path / "pub.txt"
     assert cli.main(["chave", "--nome", ORIGEM, "--arquivo", str(priv), "--publica", str(pub)]) == 0
-    assert oct(priv.stat().st_mode)[-3:] == "600"
+    if os.name != "nt":  # no Windows chmod so controla somente-leitura
+        assert oct(priv.stat().st_mode)[-3:] == "600"
     Assinante.de_texto(priv.read_text())
     assert cli.main(["chave", "--arquivo", str(priv), "--publica", str(pub)]) == 1

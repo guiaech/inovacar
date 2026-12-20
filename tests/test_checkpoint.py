@@ -83,7 +83,7 @@ def test_log_append_only_e_consistencia(tmp_path):
     log.adicionar(_entrada(4))
     arv5 = log.arvore()
     verificar_consistencia(3, 5, arv5.prova_consistencia(3), arv3.raiz(), arv5.raiz())
-    linhas = log.arquivo.read_text().splitlines()
+    linhas = log.arquivo.read_text(encoding="utf-8").splitlines()
     linhas[0] = linhas[0].replace('"contagem":10', '"contagem":11')
     log.arquivo.write_text("\n".join(linhas) + "\n")
     reescrita = log.arvore()
@@ -97,7 +97,7 @@ def test_gravar_checkpoint(tmp_path):
     priv, _ = gerar_chave("teste.local/log")
     nota = Assinante.de_texto(priv).assinar(log.texto_checkpoint())
     log.gravar_checkpoint(nota)
-    assert (tmp_path / "checkpoints" / "1.txt").read_text() == nota
+    assert (tmp_path / "checkpoints" / "1.txt").read_text(encoding="utf-8") == nota
 
 
 @pytest.mark.skipif(shutil.which("openssl") is None, reason="sem openssl")
