@@ -10,10 +10,10 @@ Pronto: ingestão validada, GeoParquet 1.1 (Hilbert, bbox, zstd), índice H3, co
 Histórico: diff por registro entre disponibilizações ([docs/historico.md](docs/historico.md)).
 Log verificável: cada snapshot vira uma raiz Merkle registrada num log append-only com checkpoint assinado,
 e qualquer pessoa verifica offline se um registro estava ou não naquele snapshot ([docs/protocolo.md](docs/protocolo.md)).
-API estática no padrão OGC API Features publicada no Cloudflare R2, sem servidor (seção abaixo).
+Piloto público com GO: API estática no padrão OGC API Features num bucket Cloudflare R2, sem servidor (seção abaixo).
 Em desenvolvimento: API dinâmica, selo de qualidade, séries orbitais e painel.
 
-Projeto inscrito no InovaCAR, Ciclo 1, Desafio 3 (Edital 299/2026).
+Projeto inscrito no InovaCAR Ciclo 1 (Enap/MGI), Desafio 3.
 
 ## Uso rápido
 

@@ -1,7 +1,7 @@
 [project]
 name = "car-aberto"
 version = "0.1.0"
-description = "Pipeline aberto para publicar a base do CAR em formato cloud-native, com API OGC e historico de mudancas."
+description = "Pipeline aberto para publicar a base do CAR em formato cloud-native, com API OGC e historico de mudancas. InovaCAR Ciclo 1 (Enap/MGI), Desafio 3."
 readme = "README.md"
 license = "Apache-2.0"
 authors = [{ name = "Guilherme Andrade e Chaves" }]
