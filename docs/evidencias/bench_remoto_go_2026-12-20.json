@@ -1,0 +1,285 @@
+{
+  "uf": "go",
+  "snapshot": "2026-11-01",
+  "data_medicao": "2026-12-20",
+  "origem": "bucket R2 publico (r2.dev), leitura por DuckDB httpfs com Range Requests",
+  "cliente": "DuckDB 1.5.6, Windows, rede domestica no Brasil",
+  "zip_sicar_bytes": 168566814,
+  "bytes_frio_mediana": 4035401,
+  "bytes_frio_max": 147161002,
+  "bytes_frio_total_20": 466842675,
+  "fracao_mediana_do_zip": 0.02394,
+  "requisicoes_frio_mediana": 63.5,
+  "ms_frio_p50": 3104.0,
+  "ms_frio_p95": 5287.8,
+  "ms_quente_p50": 485.9,
+  "ms_quente_p95": 602.2,
+  "api_estatica_get": {
+    "ms_p50": 249.8,
+    "bytes_mediana": 2143,
+    "medidas": [
+      {
+        "bytes": 977687,
+        "ms": 376.8
+      },
+      {
+        "bytes": 2143,
+        "ms": 248.6
+      },
+      {
+        "bytes": 2780,
+        "ms": 204.8
+      },
+      {
+        "bytes": 1877,
+        "ms": 252.2
+      },
+      {
+        "bytes": 1888,
+        "ms": 249.8
+      }
+    ]
+  },
+  "consultas": [
+    {
+      "tipo": "codigo",
+      "consulta": "cod_imovel=GO-5201504-7A0B70384...",
+      "linhas": 12,
+      "bytes_frio": 5538460,
+      "requisicoes_frio": 13,
+      "range_frio": 11,
+      "ms_frio": 3146.3,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 571.9
+    },
+    {
+      "tipo": "codigo",
+      "consulta": "cod_imovel=GO-5203302-56E3CEA8A...",
+      "linhas": 1,
+      "bytes_frio": 2947572,
+      "requisicoes_frio": 13,
+      "range_frio": 11,
+      "ms_frio": 3108.2,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 483.1
+    },
+    {
+      "tipo": "codigo",
+      "consulta": "cod_imovel=GO-5214804-3B60BFF6D...",
+      "linhas": 1,
+      "bytes_frio": 3965926,
+      "requisicoes_frio": 15,
+      "range_frio": 13,
+      "ms_frio": 3081.2,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 499.4
+    },
+    {
+      "tipo": "codigo",
+      "consulta": "cod_imovel=GO-5201108-1126849AC...",
+      "linhas": 1,
+      "bytes_frio": 2726088,
+      "requisicoes_frio": 14,
+      "range_frio": 12,
+      "ms_frio": 3099.8,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 476.0
+    },
+    {
+      "tipo": "codigo",
+      "consulta": "cod_imovel=GO-5200308-1797517E8...",
+      "linhas": 1,
+      "bytes_frio": 3138259,
+      "requisicoes_frio": 13,
+      "range_frio": 11,
+      "ms_frio": 3056.2,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 511.5
+    },
+    {
+      "tipo": "ponto",
+      "consulta": "lon=-49.7564 lat=-14.9682",
+      "linhas": 1,
+      "bytes_frio": 3825032,
+      "requisicoes_frio": 69,
+      "range_frio": 67,
+      "ms_frio": 3895.7,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 451.4
+    },
+    {
+      "tipo": "ponto",
+      "consulta": "lon=-50.8104 lat=-17.1475",
+      "linhas": 2,
+      "bytes_frio": 3650038,
+      "requisicoes_frio": 70,
+      "range_frio": 68,
+      "ms_frio": 3634.7,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 503.8
+    },
+    {
+      "tipo": "ponto",
+      "consulta": "lon=-51.8156 lat=-16.4875",
+      "linhas": 1,
+      "bytes_frio": 3447385,
+      "requisicoes_frio": 79,
+      "range_frio": 77,
+      "ms_frio": 3784.5,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 455.6
+    },
+    {
+      "tipo": "ponto",
+      "consulta": "lon=-49.3162 lat=-18.5195",
+      "linhas": 1,
+      "bytes_frio": 3774163,
+      "requisicoes_frio": 69,
+      "range_frio": 67,
+      "ms_frio": 3526.9,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 481.1
+    },
+    {
+      "tipo": "ponto",
+      "consulta": "lon=-49.0478 lat=-13.8627",
+      "linhas": 1,
+      "bytes_frio": 3698710,
+      "requisicoes_frio": 79,
+      "range_frio": 77,
+      "ms_frio": 3557.9,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 488.7
+    },
+    {
+      "tipo": "bbox",
+      "consulta": "janela 0.01 grau",
+      "linhas": 17,
+      "bytes_frio": 2875720,
+      "requisicoes_frio": 13,
+      "range_frio": 12,
+      "ms_frio": 1927.6,
+      "bytes_quente": 0,
+      "requisicoes_quente": 1,
+      "ms_quente": 238.4
+    },
+    {
+      "tipo": "bbox",
+      "consulta": "janela 0.01 grau",
+      "linhas": 16,
+      "bytes_frio": 4104876,
+      "requisicoes_frio": 18,
+      "range_frio": 17,
+      "ms_frio": 1914.9,
+      "bytes_quente": 0,
+      "requisicoes_quente": 1,
+      "ms_quente": 284.6
+    },
+    {
+      "tipo": "bbox",
+      "consulta": "janela 0.1 grau",
+      "linhas": 193,
+      "bytes_frio": 4509633,
+      "requisicoes_frio": 14,
+      "range_frio": 13,
+      "ms_frio": 2030.2,
+      "bytes_quente": 0,
+      "requisicoes_quente": 1,
+      "ms_quente": 250.4
+    },
+    {
+      "tipo": "bbox",
+      "consulta": "janela 0.1 grau",
+      "linhas": 198,
+      "bytes_frio": 6846571,
+      "requisicoes_frio": 25,
+      "range_frio": 24,
+      "ms_frio": 1928.5,
+      "bytes_quente": 0,
+      "requisicoes_quente": 1,
+      "ms_quente": 287.3
+    },
+    {
+      "tipo": "filtros",
+      "consulta": "municipio=Rio Verde",
+      "linhas": 1000,
+      "bytes_frio": 37550340,
+      "requisicoes_frio": 79,
+      "range_frio": 77,
+      "ms_frio": 5022.3,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 511.2
+    },
+    {
+      "tipo": "filtros",
+      "consulta": "cod_municipio_ibge=5208707, excluir_cancelados=True",
+      "linhas": 853,
+      "bytes_frio": 21647185,
+      "requisicoes_frio": 63,
+      "range_frio": 61,
+      "ms_frio": 3041.0,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 533.5
+    },
+    {
+      "tipo": "filtros",
+      "consulta": "ind_status=PE, municipio=Jatai",
+      "linhas": 354,
+      "bytes_frio": 31417425,
+      "requisicoes_frio": 70,
+      "range_frio": 68,
+      "ms_frio": 3091.3,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 470.5
+    },
+    {
+      "tipo": "filtros",
+      "consulta": "ind_tipo=AST",
+      "linhas": 1000,
+      "bytes_frio": 144942884,
+      "requisicoes_frio": 182,
+      "range_frio": 180,
+      "ms_frio": 5190.0,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 634.7
+    },
+    {
+      "tipo": "filtros",
+      "consulta": "des_condic=Analisado, aguardando atendimento a notificacao, municipio=Mineiros",
+      "linhas": 71,
+      "bytes_frio": 29075406,
+      "requisicoes_frio": 64,
+      "range_frio": 62,
+      "ms_frio": 2989.4,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 489.5
+    },
+    {
+      "tipo": "filtros",
+      "consulta": "area_min=1000, area_max=5000, mod_fiscal_min=15, excluir_cancelados=True",
+      "linhas": 1000,
+      "bytes_frio": 147161002,
+      "requisicoes_frio": 348,
+      "range_frio": 346,
+      "ms_frio": 7146.8,
+      "bytes_quente": 0,
+      "requisicoes_quente": 2,
+      "ms_quente": 600.5
+    }
+  ]
+}
