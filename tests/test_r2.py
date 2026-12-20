@@ -177,3 +177,38 @@ def test_cors_para_range_requests():
     assert set(regra["AllowedMethods"]) == {"GET", "HEAD"}
     assert "Range" in regra["AllowedHeaders"]
     assert {"Content-Range", "Content-Length", "ETag"} <= set(regra["ExposeHeaders"])
+
+
+class _Resp:
+    def __init__(self, headers):
+        self.headers = headers
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_conferir_cors_por_preflight():
+    pedidos = []
+
+    def abrir(req, timeout):
+        pedidos.append(req)
+        return _Resp(
+            {
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, HEAD",
+                "Access-Control-Allow-Headers": "range",
+            }
+        )
+
+    r = r2.conferir_cors("https://pub.test/", "log/checkpoint", abrir=abrir)
+    assert r["ok"] is True
+    assert pedidos[0].get_method() == "OPTIONS"
+    assert pedidos[0].full_url == "https://pub.test/log/checkpoint"
+
+    def so_get(req, timeout):
+        return _Resp({"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET"})
+
+    assert r2.conferir_cors("https://pub.test", "x", abrir=so_get)["ok"] is False

@@ -209,6 +209,35 @@ def aplicar_cors(s3, bucket: str) -> dict:
     return s3.get_bucket_cors(Bucket=bucket)["CORSRules"][0]
 
 
+def conferir_cors(url_publica: str, chave: str, abrir=None) -> dict:
+    """Preflight OPTIONS com Range, como faz o DuckDB-WASM no navegador. Sem credenciais."""
+    import urllib.request
+
+    req = urllib.request.Request(
+        f"{url_publica.rstrip('/')}/{chave}",
+        method="OPTIONS",
+        headers={
+            "Origin": "https://exemplo.org",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "range",
+            "User-Agent": "car-aberto/0.1",
+        },
+    )
+    try:
+        with (abrir or urllib.request.urlopen)(req, timeout=20) as r:
+            h = {k.lower(): v for k, v in r.headers.items()}
+    except Exception as e:
+        return {"ok": False, "erro": type(e).__name__}
+    metodos = {m.strip().upper() for m in h.get("access-control-allow-methods", "").split(",")}
+    cabec = h.get("access-control-allow-headers", "").lower()
+    ok = (
+        h.get("access-control-allow-origin") in ("*", "https://exemplo.org")
+        and {"GET", "HEAD"} <= metodos
+        and ("range" in cabec or cabec == "*")
+    )
+    return {"ok": ok, "metodos": sorted(metodos), "headers": cabec}
+
+
 def enviar(
     s3,
     bucket: str,
@@ -258,7 +287,17 @@ def executar_envio(uf: str, api: bool = True, so_cors: bool = False, simular: bo
     s3 = cliente(env)
     bucket = env["R2_BUCKET"]
     t0 = time.perf_counter()
-    cors = aplicar_cors(s3, bucket) if not simular else CORS["CORSRules"][0]
+    cors = CORS["CORSRules"][0]
+    if not simular:
+        try:
+            cors = aplicar_cors(s3, bucket)
+        except Exception as e:  # token so de objetos nao administra o bucket
+            if so_cors:
+                raise
+            cors = {
+                "put_bucket_cors": type(e).__name__,
+                "preflight": conferir_cors(env["R2_PUBLIC_URL"], "log/checkpoint"),
+            }
     if so_cors:
         return {"cors": cors}
     estado = (
