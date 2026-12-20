@@ -155,6 +155,52 @@ Qualquer falha encerra com código 2.
 `car-aberto consistencia --desde N` gera `car-aberto/consistencia/v1`, que prova que o checkpoint atual estende o de
 tamanho N.
 
+A prova embutida continua aceita por `car-aberto verificar prova.json`. Se ela trouxer o campo `carimbo` (o `.tsr` em
+base64), ou se o carimbo vier em `--carimbo`, o RFC 3161 também é conferido.
+
+## 7.1 Tiles e prova sob demanda
+
+As árvores são publicadas em tiles estáticos no padrão C2SP tlog-tiles (https://c2sp.org/tlog-tiles), o mesmo do
+Certificate Transparency estático e do Go sumdb.
+
+| Prefixo no bucket | Árvore | Entradas (`tile/entries/`) |
+|---|---|---|
+| `log/` | log global, com tiles parciais de todos os tamanhos já assinados | JSON canônico de cada compromisso |
+| `log/snapshots/<uf>/<data>/` | árvore do snapshot | `dado_folha` de cada folha (prefixo, `cod_imovel`, `id_versao`) |
+
+Regras dos tiles:
+
+- Tile de hash `tile/<L>/<N>`: até 256 hashes do nível 8·L (altura 8).
+- Tile parcial: `tile/<L>/<N>.p/<W>`.
+- N em grupos de 3 dígitos, com `x` em todos menos o último: 1234067 vira `x001/x234/067`.
+- Tile de entradas: as folhas cruas, cada uma com prefixo uint16 big-endian de tamanho.
+- Só entram subárvores completas.
+- Os tiles são gerados por `car-aberto publicar` e por `car-aberto tiles`, e enviados com o resto de `data/log`.
+
+O `historico.json` de cada imóvel não traz mais a prova. Para cada snapshot em que uma versão do imóvel apareceu, ele leva:
+
+- `indice_folha`: índice da primeira folha do código na árvore do snapshot;
+- `folhas`: quantas folhas o código tem;
+- `indice_log`: índice do compromisso no log;
+- `checkpoint`: o checkpoint em que o snapshot entrou, por exemplo `log/checkpoints/2.txt`.
+
+Snapshots sem mudança não reescrevem o histórico. Assim, um mês sem evento não regrava o arquivo do imóvel.
+
+`car-aberto verificar --url <URL pública> --uf go --cod-imovel <cod> [--snapshot <data>]` monta a prova sozinho, só com
+GETs estáticos:
+
+1. Baixa `log/checkpoint` e, se existir, `log/checkpoints/<N>.tsr`.
+2. Lê nos tiles do log a entrada do snapshot e calcula o caminho de inclusão.
+3. Acha as folhas do código na árvore do snapshot, mais as vizinhas.
+   - Com a dica do `historico.json`, gasta 1 ou 2 tiles de entradas.
+   - Sem a dica, faz busca binária nos tiles de entradas, com cerca de 10 GETs.
+4. Calcula o caminho de inclusão de cada folha a partir dos tiles de hash. Cada nó completo sai de um tile e é recomposto
+   localmente.
+5. Lê os registros do código no GeoParquet por Range Request (tabela por código e DuckDB httpfs).
+6. Monta um `car-aberto/prova/v1` e chama a mesma verificação da prova embutida, incluindo o carimbo.
+
+Nenhum tile precisa ser confiável: tile adulterado leva a raiz errada, e a verificação falha contra o checkpoint assinado.
+
 ## 8. Números
 
 Ver [metricas.md](metricas.md), seção 5. Na árvore sintética do tamanho de GO (246.211 folhas) o caminho tem 18 hashes,

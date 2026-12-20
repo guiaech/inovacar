@@ -104,6 +104,7 @@ def publicar(
     if carimbo:
         tsr = carimbar(nota.encode("utf-8"))
         (dir_log / "checkpoints" / f"{tamanho}.tsr").write_bytes(tsr)
+    publicar_tiles(dir_log)
     return {
         "uf": uf,
         "snapshot": snapshot,
@@ -115,6 +116,29 @@ def publicar(
         "segundos_raiz": round(t_raiz, 3),
         "segundos_total": round(time.perf_counter() - t0, 3),
     }
+
+
+def publicar_tiles(dir_log: Path | None = None) -> dict:
+    """Tiles C2SP do log global (todos os tamanhos ja assinados) e de cada snapshot do log."""
+    from car_aberto.log.checkpoint import bytes_canonicos
+    from car_aberto.log.snapshot import dado_folha
+    from car_aberto.log.tiles import gravar_tiles, tiles
+
+    dir_log = dir_log or config.DIR_LOG
+    log = LogGlobal(dir_log)
+    entradas = log.entradas()
+    tamanhos = sorted(int(p.stem) for p in (dir_log / "checkpoints").glob("*.txt"))
+    arq = tiles(log.arvore(), [bytes_canonicos(e) for e in entradas], tamanhos or None)
+    escritos, total = gravar_tiles(dir_log, arq), len(arq)
+    for e in entradas:
+        d = dir_snapshot_log(e["uf"], e["data_snapshot"], dir_log)
+        if not (d / "folhas.parquet").exists():
+            continue
+        snap = Snapshot.ler(d / "folhas.parquet")
+        arq = tiles(snap.arvore, [dado_folha(c, i) for c, i in snap.folhas])
+        escritos += gravar_tiles(d, arq)
+        total += len(arq)
+    return {"tiles": total, "escritos": escritos}
 
 
 # Provar ------------------------------------------------------------------------------------
@@ -310,6 +334,47 @@ def verificar(prova: dict, chave_publica: str, carimbo: bytes | None = None) -> 
     }
 
 
+def verificar_remoto(
+    url: str,
+    uf: str,
+    cod_imovel: str,
+    snapshots: list[str] | None,
+    chave_publica: str,
+    baixar=None,
+    ler_registros=None,
+) -> list[dict]:
+    """Monta e verifica a prova de cada snapshot baixando da URL publica so o necessario."""
+    from car_aberto.api.estatica import chave_codigo
+    from car_aberto.log.remoto import montar_prova
+    from car_aberto.log.tiles import ArvoreTiles, Baixador
+
+    uf = uf.lower()
+    baixar = baixar or Baixador(url)
+    if not snapshots:
+        nota = baixar("log/checkpoint").decode("utf-8")
+        n = ler_checkpoint(nota.split("\n\n")[0] + "\n").tamanho
+        log = ArvoreTiles(n, lambda c: baixar(f"log/{c}"))
+        snapshots = sorted(
+            e["data_snapshot"]
+            for e in (json.loads(log.folha(i)) for i in range(n))
+            if e["uf"] == uf and e["versao_esquema"] == VERSAO_ESQUEMA
+        )
+    hist = baixar(f"api/imoveis/{chave_codigo(cod_imovel)}/historico.json", obrigatorio=False)
+    dicas = json.loads(hist).get("log", {}) if hist else {}
+    out = []
+    for s in snapshots:
+        antes = (baixar.requisicoes, baixar.bytes) if hasattr(baixar, "bytes") else (0, 0)
+        dica = dicas.get(s, {}).get("indice_folha")
+        prova, _ = montar_prova(url, uf, s, cod_imovel, dica, baixar, ler_registros)
+        r = verificar(prova, chave_publica)
+        if hasattr(baixar, "bytes"):
+            r["requisicoes_tiles"] = baixar.requisicoes - antes[0]
+            r["bytes_tiles"] = baixar.bytes - antes[1]
+        r["dica_de_indice"] = dica is not None
+        out.append(r)
+    return out
+
+
 # Entrada -----------------------------------------------------------------------------------
 
 
@@ -343,9 +408,15 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("--saida", type=Path)
 
     v = sub.add_parser("verificar", help="verificacao offline de prova ou consistencia")
-    v.add_argument("arquivo", type=Path)
+    v.add_argument("arquivo", type=Path, nargs="?", help="prova embutida (JSON)")
     v.add_argument("--chave", type=Path, default=config.ARQUIVO_CHAVE_PUBLICA)
     v.add_argument("--carimbo", type=Path, help="TimeStampResp (.tsr) do checkpoint da prova")
+    v.add_argument("--url", help="URL publica: monta a prova baixando so os tiles necessarios")
+    v.add_argument("--uf")
+    v.add_argument("--cod-imovel")
+    v.add_argument("--snapshot", action="append", help="padrao: todos os snapshots da UF no log")
+
+    sub.add_parser("tiles", help="grava os tiles C2SP do log e dos snapshots em data/log")
 
     t = sub.add_parser("carimbar", help="carimbo RFC 3161 (FreeTSA) nos checkpoints publicados")
     t.add_argument("--tamanho", type=int, action="append", help="checkpoint N (padrao: todos)")
@@ -354,6 +425,9 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--uf", required=True)
     g.add_argument("--url-base", help="URL publica do bucket (padrao: R2_PUBLIC_URL do .env)")
     g.add_argument("--saida", type=Path, default=config.DIR_DADOS / "api")
+    g.add_argument(
+        "--sem-manifest-remoto", action="store_true", help="compara com data/api/_manifest.json"
+    )
 
     e = sub.add_parser("enviar", help="envia dados, log e API estatica ao bucket R2 (idempotente)")
     e.add_argument("--uf", required=True)
@@ -364,11 +438,13 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.comando == "api":
         from car_aberto.api.estatica import Gerador
-        from car_aberto.publicacao.r2 import ler_env
+        from car_aberto.publicacao.r2 import ler_env, manifest_publicado
 
         url = a.url_base or ler_env()["R2_PUBLIC_URL"]
         t0 = time.perf_counter()
-        res = Gerador(a.uf, url).gravar(a.saida)
+        remoto = None if a.sem_manifest_remoto else manifest_publicado(url, a.uf)
+        res = Gerador(a.uf, url).gravar(a.saida, remoto)
+        res["comparado_com"] = "manifest remoto" if remoto is not None else "manifest local"
         res["segundos"] = round(time.perf_counter() - t0, 1)
         print(json.dumps(res, ensure_ascii=False))
         return 0
@@ -407,6 +483,26 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(texto)
         return 0
+    if a.comando == "tiles":
+        print(json.dumps(publicar_tiles()))
+        return 0
+    if a.comando == "verificar" and a.url:
+        if not (a.uf and a.cod_imovel):
+            print("com --url, informe --uf e --cod-imovel", file=sys.stderr)
+            return 2
+        try:
+            res = verificar_remoto(
+                a.url, a.uf, a.cod_imovel, a.snapshot, _ler_chave_publica(a.chave)
+            )
+        except (ProvaInvalida, ValueError, KeyError, LookupError) as e:
+            print(f"FALHOU: {e}", file=sys.stderr)
+            return 2
+        for r in res:
+            print("OK " + json.dumps(r, ensure_ascii=False))
+        return 0
+    if a.comando == "verificar" and a.arquivo is None:
+        print("informe o arquivo da prova ou --url", file=sys.stderr)
+        return 2
     if a.comando == "carimbar":
         print(json.dumps(carimbar_checkpoints(tamanhos=a.tamanho), indent=2, ensure_ascii=False))
         return 0

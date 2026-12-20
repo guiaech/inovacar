@@ -7,13 +7,14 @@ Sem servidor: cada resposta e um arquivo JSON no bucket. Estrutura gerada (relat
   collections.json                         lista de colecoes
   collections/imoveis.json                 colecao, extent, CRS e links para os dados
   imoveis/{chave}.json                     estado atual do imovel (Feature GeoJSON)
-  imoveis/{chave}/historico.json           eventos entre snapshots e provas do log
+  imoveis/{chave}/historico.json           versoes, alteracoes e dicas de indice no log
   filtros/mudou_situacao_ultimo_mes.json   imoveis que mudaram de situacao (ver filtros.py)
 
 {chave} e o cod_imovel codificado por chave_codigo: letras, digitos e hifen ficam como estao;
 qualquer outro byte UTF-8 vira _XX (hex maiusculo). Os codigos do Sicar (UF-IBGE-HEX32) passam
-inalterados. A saida e deterministica (sem data de geracao): mesmo dado, mesmos bytes, e o envio
-idempotente pula o que nao mudou.
+inalterados. A saida e deterministica (sem data de geracao nem snapshot corrente nos documentos
+por imovel): um imovel sem evento novo gera os mesmos bytes, e so o que mudou e gravado e enviado.
+A prova do log nao vai embutida: car-aberto verificar --url a monta a partir dos tiles publicados.
 
 Coordenadas em EPSG:4674 (SIRGAS 2000), como no Sicar, sem conversao para WGS 84. O membro
 coordRefSys (JSON-FG) declara o CRS em cada resposta.
@@ -21,7 +22,9 @@ coordRefSys (JSON-FG) declara o CRS em cada resposta.
 
 from __future__ import annotations
 
+import bisect
 import datetime as dt
+import hashlib
 import json
 import math
 import re
@@ -32,15 +35,15 @@ from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
+import pyarrow.parquet as pq
 import shapely
 
 from car_aberto import config
 from car_aberto.canonico import VERSAO_ESQUEMA
-from car_aberto.cli import VERSAO_PROVA, dir_snapshot_log, registro_json
-from car_aberto.historico.diff import dir_eventos
+from car_aberto.cli import dir_snapshot_log
+from car_aberto.historico.diff import PRIORIDADE, dir_eventos
 from car_aberto.ingestao.para_geoparquet import dir_saida
-from car_aberto.log.checkpoint import LogGlobal, ler_checkpoint
-from car_aberto.log.snapshot import Snapshot
+from car_aberto.log.checkpoint import LogGlobal
 
 PREFIXO_API = "api"
 CRS_URI = "http://www.opengis.net/def/crs/EPSG/0/4674"
@@ -60,7 +63,8 @@ NOTA_ESTATICA = (
     "bucket. Consulta por bbox e por propriedade se faz direto no GeoParquet (DuckDB httpfs ou "
     "DuckDB-WASM, com Range Requests), sem servidor."
 )
-CAMPOS_RESUMO = ("id_registro", "ind_status", "des_condic", "num_area", "dat_atuali")
+CAMPOS_VERSAO = ("ind_status", "des_condic", "num_area", "dat_atuali")
+COLUNAS_VERSAO = ["cod_imovel", "id_registro", *CAMPOS_VERSAO]
 _SEGURO = re.compile(rb"[A-Za-z0-9-]")
 _RE_SNAP = re.compile(r"snapshot=(\d{4}-\d{2}-\d{2})$")
 
@@ -146,11 +150,14 @@ class Gerador:
     def atual(self) -> str:
         return self.snapshots[-1]
 
-    def metadados(self, snapshot: str) -> dict:
+    def metadados(self, snapshot: str | None) -> dict:
+        """Sem snapshot nos documentos por imovel: o snapshot mais recente muda todo mes e
+        regravaria todos os arquivos. Ele fica na colecao e na landing page."""
+        m = {"fonte": FONTE, "uf": self.uf}
+        if snapshot is not None:
+            m["snapshot"] = snapshot
         return {
-            "fonte": FONTE,
-            "uf": self.uf,
-            "snapshot": snapshot,
+            **m,
             "crs": CRS_URI,
             "licenca": LICENCA,
             "dicionario": DICIONARIO,
@@ -202,7 +209,7 @@ class Gerador:
                 "rel": "related",
                 "type": "application/json",
                 "templated": True,
-                "title": "Historico de eventos e provas do log",
+                "title": "Versoes, alteracoes e dicas para a prova do log",
             },
         ] + [
             {
@@ -240,9 +247,6 @@ class Gerador:
 
     # Imoveis -------------------------------------------------------------------------------
 
-    def _ler(self, snapshot: str) -> gpd.GeoDataFrame:
-        return gpd.read_parquet(dir_saida(self.uf, snapshot, self.dir_parquet))
-
     def _eventos(self) -> pd.DataFrame:
         partes = []
         for a, b in zip(self.snapshots, self.snapshots[1:], strict=False):
@@ -250,6 +254,56 @@ class Gerador:
             if arq.exists():
                 partes.append(pd.read_parquet(arq))
         return pd.concat(partes, ignore_index=True) if partes else pd.DataFrame()
+
+    def _versoes(self) -> tuple[dict[str, list[dict]], dict[str, str]]:
+        """Por codigo, as versoes (id_registro) com o snapshot em que apareceram e, se sairam, o
+        ultimo em que estavam. So muda quando o imovel muda, entao o historico tambem."""
+        obs: dict[tuple[str, str], list] = {}
+        ultimo: dict[str, str] = {}
+        for s in self.snapshots:
+            df = pd.read_parquet(dir_saida(self.uf, s, self.dir_parquet), columns=COLUNAS_VERSAO)
+            for r in df.to_dict("records"):
+                k = (str(r["cod_imovel"]), str(r["id_registro"]))
+                if k in obs:
+                    obs[k][1], obs[k][2] = s, r
+                else:
+                    obs[k] = [s, s, r]
+                ultimo[k[0]] = s
+        versoes: dict[str, list[dict]] = defaultdict(list)
+        for (cod, idr), (desde, ate, r) in obs.items():
+            versoes[cod].append(
+                {
+                    "id_registro": idr,
+                    "desde": desde,
+                    "ate": None if ate == self.atual else ate,
+                    **{k: _valor(r[k]) for k in CAMPOS_VERSAO},
+                }
+            )
+        for v in versoes.values():
+            v.sort(key=lambda x: (x["desde"], x["id_registro"]))
+        return versoes, ultimo
+
+    def _linhas(self, ultimo: dict[str, str]) -> tuple[dict, dict, list[float], int]:
+        """Linhas completas (com geometria) do ultimo snapshot em que cada codigo aparece."""
+        linhas: dict[str, list[dict]] = defaultdict(list)
+        geoms: dict[str, list] = defaultdict(list)
+        bbox, n_atual = None, 0
+        for s in reversed(self.snapshots):
+            alvo = {c for c, u in ultimo.items() if u == s}
+            if not alvo:
+                continue
+            gdf = gpd.read_parquet(dir_saida(self.uf, s, self.dir_parquet))
+            if s == self.atual:
+                bbox = [round(float(x), 7) for x in gdf.total_bounds]
+                n_atual = len(gdf)
+            else:
+                gdf = gdf[gdf["cod_imovel"].isin(alvo)]
+            gj = shapely.to_geojson(gdf.geometry.values)
+            for reg, g in zip(gdf.to_dict("records"), gj, strict=True):
+                cod = str(reg["cod_imovel"])
+                linhas[cod].append(reg)
+                geoms[cod].append(None if g is None else json.loads(g))
+        return linhas, geoms, bbox, n_atual
 
     def feature(self, linha: dict, geometria: dict | None) -> dict:
         props = {k: _valor(v) for k, v in linha.items() if k != "geometry"}
@@ -261,10 +315,11 @@ class Gerador:
         }
 
     def documento_imovel(
-        self, cod: str, linhas: list[dict], geoms: list[dict | None], snapshot: str
+        self, cod: str, linhas: list[dict], geoms: list[dict | None], versoes: list[dict]
     ) -> dict:
         chave = chave_codigo(cod)
         feats = [self.feature(li, g) for li, g in zip(linhas, geoms, strict=True)]
+        ids = {li["id_registro"] for li in linhas}
         links = [
             {
                 "href": self.url(f"imoveis/{chave}.json"),
@@ -281,14 +336,17 @@ class Gerador:
                 "href": self.url("collections/imoveis.json"),
                 "rel": "collection",
                 "type": "application/json",
+                "title": "snapshot mais recente e GeoParquet",
             },
         ]
+        vigentes = [v for v in versoes if v["id_registro"] in ids]
         comum = {
             "coordRefSys": CRS_URI,
             "cod_imovel": cod,
-            "presente_no_ultimo_snapshot": snapshot == self.atual,
+            "presente_no_ultimo_snapshot": all(v["ate"] is None for v in vigentes),
+            "versao_observada_desde": min(v["desde"] for v in vigentes) if vigentes else None,
             "links": links,
-            "metadados": self.metadados(snapshot),
+            "metadados": self.metadados(None),
         }
         if len(feats) == 1:
             return {**feats[0], **comum}
@@ -299,26 +357,27 @@ class Gerador:
             **comum,
         }
 
+    def _dicas_log(self) -> dict[str, dict]:
+        """Por snapshot registrado no log: indice no log, checkpoint em que entrou e a lista
+        ordenada de codigos das folhas (para achar o indice de folha de um codigo)."""
+        arq = self.dir_log / "entradas.jsonl"
+        if not arq.exists():
+            return {}
+        out = {}
+        for i, e in enumerate(LogGlobal(self.dir_log).entradas()):
+            if e["uf"] != self.uf or e["versao_esquema"] != VERSAO_ESQUEMA:
+                continue
+            folhas = dir_snapshot_log(self.uf, e["data_snapshot"], self.dir_log) / "folhas.parquet"
+            if e["data_snapshot"] in self.snapshots and folhas.exists():
+                cods = pq.read_table(folhas, columns=["cod_imovel"])["cod_imovel"].to_pylist()
+                out[e["data_snapshot"]] = {"indice_log": i, "checkpoint": i + 1, "cods": cods}
+        return out
+
     def gerar(self) -> Iterator[tuple[str, bytes]]:
-        """Gera (caminho relativo a api/, bytes). Le cada snapshot uma vez."""
-        ultimo: dict[str, str] = {}  # cod -> ultimo snapshot em que aparece
-        por_snap: dict[str, dict[str, list[dict]]] = {}
-        geoms_snap: dict[str, dict[str, list[dict | None]]] = {}
-        bbox, n_atual = None, 0
-        for s in self.snapshots:
-            gdf = self._ler(s)
-            linhas = defaultdict(list)
-            geoms = defaultdict(list)
-            gj = shapely.to_geojson(gdf.geometry.values)
-            for reg, g in zip(gdf.to_dict("records"), gj, strict=True):
-                cod = str(reg["cod_imovel"])
-                linhas[cod].append(reg)
-                geoms[cod].append(None if g is None else json.loads(g))
-                ultimo[cod] = s
-            por_snap[s], geoms_snap[s] = linhas, geoms
-            if s == self.atual:
-                bbox = [round(float(x), 7) for x in gdf.total_bounds]
-                n_atual = len(gdf)
+        """Gera (caminho relativo a api/, bytes). Deterministico: um imovel sem evento novo
+        produz os mesmos bytes de antes, e o envio pula o objeto."""
+        versoes, ultimo = self._versoes()
+        linhas, geoms, bbox, n_atual = self._linhas(ultimo)
 
         colecao = self.colecao(bbox, n_atual)
         yield "index.json", _json(self.landing())
@@ -328,71 +387,89 @@ class Gerador:
 
         eventos = self._eventos()
         ev_por_cod = {c: g for c, g in eventos.groupby("cod_imovel")} if len(eventos) else {}
-        provas = Provas.carregar(self.uf, self.snapshots, self.dir_log)
+        dicas = self._dicas_log()
         vistos: set[str] = set()
-        for cod in sorted(ultimo):
+        for cod in sorted(versoes):
             chave = chave_codigo(cod)
             if chave.lower() in vistos:  # disco sem distincao de caixa (Windows, macOS)
                 raise ValueError(f"chave repetida ignorando caixa: {chave}")
             vistos.add(chave.lower())
-            s = ultimo[cod]
-            doc = self.documento_imovel(cod, por_snap[s][cod], geoms_snap[s][cod], s)
+            doc = self.documento_imovel(cod, linhas[cod], geoms[cod], versoes[cod])
             yield f"imoveis/{chave}.json", _json(doc)
-            hist = self.historico(cod, por_snap, ev_por_cod.get(cod), provas)
+            hist = self.historico(cod, versoes[cod], ev_por_cod.get(cod), dicas)
             yield f"imoveis/{chave}/historico.json", _json(hist)
 
         from car_aberto.api.filtros import mudou_situacao
 
         yield "filtros/mudou_situacao_ultimo_mes.json", _json(mudou_situacao(self, eventos))
 
+    @staticmethod
+    def alteracoes(eventos: pd.DataFrame | None) -> list[dict]:
+        if eventos is None or eventos.empty:
+            return []
+        ordem = {t: i for i, t in enumerate(PRIORIDADE)}
+        out = []
+        for ida, g in eventos.groupby("id_alteracao", sort=False):
+            g = g.sort_values("tipo_evento", key=lambda s: s.map(ordem), kind="stable")
+            p = g.iloc[0]
+            out.append(
+                {
+                    "id_alteracao": ida,
+                    "snapshot_anterior": p["snapshot_anterior"],
+                    "snapshot_atual": p["snapshot_atual"],
+                    "data_provavel": _valor(p["data_provavel"]),
+                    "escopo": p["escopo"],
+                    "id_registro_anterior": _valor(p["id_registro_anterior"]),
+                    "id_registro_atual": _valor(p["id_registro_atual"]),
+                    "principal": p["tipo_evento"],
+                    "mudancas": [
+                        {
+                            "tipo": r["tipo_evento"],
+                            "de": _valor(r["valor_anterior"]),
+                            "para": _valor(r["valor_atual"]),
+                        }
+                        for r in g.to_dict("records")
+                    ],
+                }
+            )
+        out.sort(
+            key=lambda a: (a["snapshot_atual"], ordem.get(a["principal"], 99), a["id_alteracao"])
+        )
+        return out
+
     def historico(
         self,
         cod: str,
-        por_snap: dict[str, dict[str, list[dict]]],
+        versoes: list[dict],
         eventos: pd.DataFrame | None,
-        provas: Provas,
+        dicas: dict[str, dict],
     ) -> dict:
         chave = chave_codigo(cod)
-        resumo = []
-        provas_cod = {}
-        for s in self.snapshots:
-            linhas = por_snap[s].get(cod, [])
-            resumo.append(
-                {
-                    "snapshot": s,
-                    "presente": bool(linhas),
-                    "registros": [{k: _valor(li[k]) for k in CAMPOS_RESUMO} for li in linhas],
-                }
-            )
-            p = provas.prova(s, cod, linhas)
-            if p is not None:
-                provas_cod[s] = p
-        evs = []
-        if eventos is not None:
-            cols = [
-                "tipo_evento",
-                "escopo",
-                "id_registro_anterior",
-                "id_registro_atual",
-                "valor_anterior",
-                "valor_atual",
-                "snapshot_anterior",
-                "snapshot_atual",
-                "data_provavel",
-                "fonte_data",
-            ]
-            ordem = eventos.sort_values(["snapshot_atual", "tipo_evento"], kind="stable")
-            evs = [{k: _valor(v) for k, v in r.items()} for r in ordem[cols].to_dict("records")]
+        log = {}
+        for s in sorted({v["desde"] for v in versoes}):
+            d = dicas.get(s)
+            if d is None:
+                continue
+            lo = bisect.bisect_left(d["cods"], cod)
+            hi = bisect.bisect_right(d["cods"], cod)
+            log[s] = {
+                "indice_folha": lo,
+                "folhas": hi - lo,
+                "indice_log": d["indice_log"],
+                "checkpoint": f"log/checkpoints/{d['checkpoint']}.txt",
+            }
         return {
             "cod_imovel": cod,
-            "snapshots": resumo,
-            "eventos": evs,
-            "provas": provas_cod,
+            "versoes": versoes,
+            "alteracoes": self.alteracoes(eventos),
+            "log": log,
             "como_verificar": (
-                "Salve provas[snapshot] num arquivo e rode: car-aberto verificar arquivo.json. "
-                "A chave publica esta em log/chave_publica.txt. Presenca: o registro estava no "
-                "snapshot assinado. Ausencia: o codigo nao estava. A prova diz o que foi "
-                "observado na fonte, nao a veracidade do declarado."
+                f"car-aberto verificar --url {self.url_base} --uf {self.uf} --cod-imovel {cod}. "
+                "A prova de presenca ou ausencia em cada snapshot e montada baixando so os tiles "
+                "necessarios do log (C2SP tlog-tiles) e conferida contra o checkpoint assinado e "
+                "o carimbo RFC 3161. indice_folha e dica: sem ela, o verificador acha a folha por "
+                "busca binaria. A prova diz o que foi observado na fonte, nao a veracidade do "
+                "declarado."
             ),
             "links": [
                 {
@@ -407,70 +484,53 @@ class Gerador:
                 },
                 {"href": self.url_dado("log/checkpoint"), "rel": "related", "type": "text/plain"},
             ],
-            "metadados": self.metadados(self.atual),
+            "metadados": self.metadados(None),
         }
 
-    def gravar(self, destino: Path) -> dict:
-        """Grava a arvore em destino/ (normalmente data/api). Devolve contagens."""
-        n, total = 0, 0
+    def gravar(self, destino: Path, manifest_remoto: dict[str, str] | None = None) -> dict:
+        """Grava em destino/ so o que difere do manifest remoto (chave api/... -> sha256) e
+        apaga localmente o que deixou de existir. Grava destino/_manifest.json com o estado
+        completo e a lista do que sumiu, que o envio usa para remover do bucket."""
+        anterior = manifest_remoto
+        if anterior is None:
+            anterior = ler_manifest_local(destino)
+        anterior = {k: v for k, v in anterior.items() if k.startswith(PREFIXO_API + "/")}
+        atual: dict[str, str] = {}
+        escritos, total = 0, 0
         for rel, dados in self.gerar():
-            arq = destino / rel
-            arq.parent.mkdir(parents=True, exist_ok=True)
-            if not arq.exists() or arq.read_bytes() != dados:
-                arq.write_bytes(dados)
-            n += 1
+            chave = f"{PREFIXO_API}/{rel}"
+            sha = hashlib.sha256(dados).hexdigest()
+            atual[chave] = sha
             total += len(dados)
-        return {"arquivos": n, "bytes": total}
-
-
-class Provas:
-    """Provas de presenca ou ausencia por snapshot registrado no log, no formato de
-    car-aberto provar (VERSAO_PROVA), verificaveis com car-aberto verificar."""
-
-    def __init__(self, nota: str | None, entradas: list[dict], arvore, tamanho: int):
-        self.nota, self.entradas, self.arvore, self.tamanho = nota, entradas, arvore, tamanho
-        self.snaps: dict[str, tuple[int, Snapshot]] = {}
-        self._caminho_log: dict[int, list[str]] = {}
-
-    @classmethod
-    def carregar(cls, uf: str, snapshots: list[str], dir_log: Path) -> Provas:
-        arq = dir_log / "checkpoint"
-        if not arq.exists():
-            return cls(None, [], None, 0)
-        nota = arq.read_text(encoding="utf-8")
-        tamanho = ler_checkpoint(nota.split("\n\n")[0] + "\n").tamanho
-        log = LogGlobal(dir_log)
-        entradas = log.entradas()[:tamanho]
-        p = cls(nota, entradas, log.arvore(), tamanho)
-        for s in snapshots:
-            idx = next(
-                (
-                    i
-                    for i, e in enumerate(entradas)
-                    if e["uf"] == uf
-                    and e["data_snapshot"] == s
-                    and e["versao_esquema"] == VERSAO_ESQUEMA
-                ),
-                None,
-            )
-            folhas = dir_snapshot_log(uf, s, dir_log) / "folhas.parquet"
-            if idx is not None and folhas.exists():
-                p.snaps[s] = (idx, Snapshot.ler(folhas))
-        return p
-
-    def prova(self, snapshot: str, cod: str, linhas: list[dict]) -> dict | None:
-        if snapshot not in self.snaps:
-            return None
-        idx, snap = self.snaps[snapshot]
-        if idx not in self._caminho_log:
-            self._caminho_log[idx] = [
-                h.hex() for h in self.arvore.prova_inclusao(idx, self.tamanho)
-            ]
+            arq = destino / rel
+            if anterior.get(chave) == sha and arq.exists():
+                continue
+            if anterior.get(chave) != sha or not arq.exists():
+                arq.parent.mkdir(parents=True, exist_ok=True)
+                arq.write_bytes(dados)
+                escritos += 1
+        removidos = sorted(set(anterior) - set(atual))
+        for chave in removidos:
+            (destino / chave.removeprefix(PREFIXO_API + "/")).unlink(missing_ok=True)
+        destino.mkdir(parents=True, exist_ok=True)
+        (destino / ARQUIVO_MANIFEST).write_text(
+            json.dumps({"objetos": atual, "removidos": removidos}, sort_keys=True),
+            encoding="utf-8",
+        )
         return {
-            "versao": VERSAO_PROVA,
-            "registros": [registro_json(li) for li in linhas],
-            "snapshot": snap.prova(cod),
-            "compromisso": self.entradas[idx],
-            "log": {"indice": idx, "tamanho": self.tamanho, "caminho": self._caminho_log[idx]},
-            "checkpoint": self.nota,
+            "arquivos": len(atual),
+            "escritos": escritos,
+            "iguais": len(atual) - escritos,
+            "removidos": len(removidos),
+            "bytes": total,
         }
+
+
+ARQUIVO_MANIFEST = "_manifest.json"
+
+
+def ler_manifest_local(destino: Path) -> dict[str, str]:
+    arq = destino / ARQUIVO_MANIFEST
+    if not arq.exists():
+        return {}
+    return json.loads(arq.read_text(encoding="utf-8"))["objetos"]
