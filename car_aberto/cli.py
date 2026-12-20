@@ -230,8 +230,35 @@ def _abrir_checkpoint(nota: str, v: Verificador):
     return cp
 
 
-def verificar(prova: dict, chave_publica: str) -> dict:
-    """Verificacao offline. Levanta ProvaInvalida se qualquer etapa falhar."""
+def carimbar_checkpoints(dir_log: Path | None = None, tamanhos: list[int] | None = None) -> list:
+    """Carimbo RFC 3161 para checkpoints ja publicados (checkpoints/N.txt -> N.tsr). Pula os que
+    ja tem carimbo valido. O dado carimbado e o texto da nota em UTF-8, com LF."""
+    from car_aberto.log.carimbo import arquivo_carimbo, verificar_carimbo
+
+    dir_log = dir_log or config.DIR_LOG
+    todos = sorted(int(p.stem) for p in (dir_log / "checkpoints").glob("*.txt"))
+    out = []
+    for n in tamanhos or todos:
+        nota = (dir_log / "checkpoints" / f"{n}.txt").read_bytes()
+        arq = arquivo_carimbo(dir_log, n)
+        if arq.exists():
+            try:
+                out.append(
+                    {"tamanho": n, "ja_tinha": True, **verificar_carimbo(arq.read_bytes(), nota)}
+                )
+                continue
+            except ProvaInvalida:
+                pass
+        tsr = carimbar(nota)
+        info = verificar_carimbo(tsr, nota)
+        arq.write_bytes(tsr)
+        out.append({"tamanho": n, "ja_tinha": False, **info})
+    return out
+
+
+def verificar(prova: dict, chave_publica: str, carimbo: bytes | None = None) -> dict:
+    """Verificacao offline. Levanta ProvaInvalida se qualquer etapa falhar.
+    Com carimbo (TimeStampResp do checkpoint da prova), confere tambem o RFC 3161."""
     v = Verificador.de_texto(chave_publica)
     if prova.get("versao") == VERSAO_CONSISTENCIA:
         cp1 = _abrir_checkpoint(prova["checkpoint_anterior"], v)
@@ -261,8 +288,18 @@ def verificar(prova: dict, chave_publica: str) -> dict:
         ids_registros.append(id_versao(registro_de_json(reg), geometria_ja_canonica=True))
     if sorted(ids_registros) != sorted(ids_arvore):
         raise ProvaInvalida("registros nao conferem com as folhas do snapshot")
+    if carimbo is None and prova.get("carimbo"):
+        import base64
+
+        carimbo = base64.b64decode(prova["carimbo"])
+    info_carimbo = None
+    if carimbo is not None:
+        from car_aberto.log.carimbo import verificar_carimbo
+
+        info_carimbo = verificar_carimbo(carimbo, prova["checkpoint"].encode("utf-8"))
     return {
         "tipo": "presenca" if ids_arvore else "ausencia",
+        "carimbo": info_carimbo,
         "cod_imovel": cod,
         "versoes": len(ids_arvore),
         "uf": entrada["uf"],
@@ -308,6 +345,10 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("verificar", help="verificacao offline de prova ou consistencia")
     v.add_argument("arquivo", type=Path)
     v.add_argument("--chave", type=Path, default=config.ARQUIVO_CHAVE_PUBLICA)
+    v.add_argument("--carimbo", type=Path, help="TimeStampResp (.tsr) do checkpoint da prova")
+
+    t = sub.add_parser("carimbar", help="carimbo RFC 3161 (FreeTSA) nos checkpoints publicados")
+    t.add_argument("--tamanho", type=int, action="append", help="checkpoint N (padrao: todos)")
 
     g = sub.add_parser("api", help="gera a API estatica OGC em data/api a partir do GeoParquet")
     g.add_argument("--uf", required=True)
@@ -366,9 +407,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(texto)
         return 0
+    if a.comando == "carimbar":
+        print(json.dumps(carimbar_checkpoints(tamanhos=a.tamanho), indent=2, ensure_ascii=False))
+        return 0
     try:
         prova = json.loads(a.arquivo.read_text(encoding="utf-8"))
-        res = verificar(prova, _ler_chave_publica(a.chave))
+        tsr = a.carimbo.read_bytes() if a.carimbo else None
+        res = verificar(prova, _ler_chave_publica(a.chave), tsr)
     except (ProvaInvalida, ValueError, KeyError) as e:
         print(f"FALHOU: {e}", file=sys.stderr)
         return 2

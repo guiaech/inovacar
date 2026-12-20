@@ -116,8 +116,32 @@ id_chave = SHA-256(nome || 0x0A || 0x01 || chave_publica)[:4].
 A chave pública fica em `docs/chave_publica.txt` no formato de chave de verificação do signed-note. A chave privada nunca
 entra no repositório: fica em `~/.car-aberto/chave_privada` (permissão 600) ou na variável `CAR_ABERTO_CHAVE`.
 
-Opcionalmente, cada checkpoint recebe um carimbo de tempo RFC 3161 de uma TSA pública (`--carimbo`), gravado ao lado
-como `.tsr`.
+Os arquivos do log são gravados com LF em qualquer sistema operacional, porque a assinatura é sobre esses bytes.
+
+### Carimbo de tempo RFC 3161
+
+Cada checkpoint recebe um carimbo de tempo da FreeTSA (https://freetsa.org/tsr), gravado ao lado como
+`log/checkpoints/<N>.tsr`. Há dois caminhos para isso:
+
+- na publicação, com `car-aberto publicar --carimbo`;
+- depois, com `car-aberto carimbar`, que carimba os checkpoints que ainda não têm carimbo válido.
+
+O dado carimbado é o texto do checkpoint `log/checkpoints/<N>.txt`, em UTF-8 com LF: o SHA-256 dele vai no pedido.
+
+`car-aberto verificar --carimbo <N>.tsr` confere, sem rede e sem openssl:
+
+1. O status concedido pela TSA.
+2. Que o messageImprint é igual ao SHA-256 do checkpoint da prova.
+3. O messageDigest e o content-type nos atributos assinados.
+4. A assinatura da TSA.
+5. Que o certificado da TSA foi emitido pela raiz `docs/tsa/freetsa_cacert.pem`, tem uso estendido timeStamping e era
+   válido na data do carimbo.
+
+O mesmo resultado sai de
+`openssl ts -verify -data <N>.txt -in <N>.tsr -CAfile docs/tsa/freetsa_cacert.pem -untrusted docs/tsa/freetsa_tsa.crt`.
+
+O carimbo prova que o checkpoint existia naquela data. Assim, nem o operador do log consegue antedatar um snapshot.
+A raiz da FreeTSA (SHA-256 A6:37:9E:7C:...:1D:18:AA:BC) fica versionada no repositório; trocar de TSA é trocar esse arquivo.
 
 ## 7. Formato da prova
 

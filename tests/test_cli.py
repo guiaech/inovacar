@@ -164,3 +164,13 @@ def test_cli_chave_nao_sobrescreve(tmp_path):
         assert oct(priv.stat().st_mode)[-3:] == "600"
     Assinante.de_texto(priv.read_text())
     assert cli.main(["chave", "--arquivo", str(priv), "--publica", str(pub)]) == 1
+
+
+def test_verificar_recusa_carimbo_de_outro_checkpoint(lago, chaves):
+    from pathlib import Path
+
+    tsr = (Path(__file__).parent / "fixtures" / "carimbo" / "resposta.tsr").read_bytes()
+    cod = lago["gdf"]["cod_imovel"].iloc[0]
+    with pytest.raises(ProvaInvalida, match="messageImprint"):
+        cli.verificar(_prova(lago, cod), chaves[1], tsr)
+    assert cli.verificar(_prova(lago, cod), chaves[1])["carimbo"] is None
