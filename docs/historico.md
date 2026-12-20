@@ -22,10 +22,21 @@ Ambos com manifest e SHA-256 em `data/raw/go/{data}/manifest.json`.
 4. Cada evento leva o intervalo (`snapshot_anterior`, `snapshot_atual`) e, quando `dat_atuali` do registro atual cai dentro dele
    (início exclusivo, fim inclusivo), `data_provavel` com `fonte_data = dat_atuali`. Sem isso, a única datação é o intervalo.
 
-Limiares: área declarada (`num_area`) variando mais de 1%; geometria com IoU abaixo de 0,98, calculado em Albers IBGE.
+Limiares:
 
-Unidade de contagem: um **evento** é uma faceta da mudança. Uma retificação pode gerar até cinco eventos no mesmo registro
-(geometria, área, `dat_atuali`, situação, condição). Para leitura de gestão, use a contagem de registros abaixo.
+- Área declarada (`num_area`): muda quando varia mais de 1% e também mais de 0,5 ha (piso absoluto).
+- Geometria: muda quando o IoU fica abaixo de 0,98, calculado em Albers IBGE.
+- Com IoU 0 o evento é `perimetro_substituido`, porque o perímetro novo não toca o antigo e não é ajuste de borda.
+
+Unidades de contagem:
+
+- **Evento:** uma faceta da mudança.
+- **Alteração:** todos os eventos de um mesmo par de registros num intervalo, identificada por `id_alteracao`.
+  Uma retificação que muda geometria, área e `dat_atuali` é uma alteração com três eventos.
+  `agrupar()` devolve uma linha por alteração, com os tipos e o tipo principal, pela ordem:
+  novo, removido, perímetro substituído, situação, condição, geometria, área, data.
+
+Para leitura de gestão, use alterações ou registros.
 
 ## Números
 
@@ -34,22 +45,57 @@ Unidade de contagem: um **evento** é uma faceta da mudança. Uma retificação 
 | Registros novos | **6.611** (6.549 em códigos novos, 62 em códigos que já existiam) |
 | Registros removidos | **0** |
 | Registros existentes que mudaram algo | **14.490** |
-| dos quais com área ou perímetro alterado | 5.941 |
+| dos quais com área ou perímetro alterado | 5.901 |
 | dos quais com mudança de situação (ind_status) | 2.910 |
 | Imóveis (cod_imovel) com qualquer evento | 20.785 (8,4% da base de novembro) |
-| Eventos (facetas) | 34.780 |
+| Alterações (eventos agrupados por registro) | 21.101 |
+| Eventos (facetas) | 34.357 |
 
 | Evento | Escopo | Eventos | Com data provável |
 |---|---|---:|---:|
 | mudança de dat_atuali | registro | 13.128 | 13.122 |
 | novo | imóvel | 6.549 | 6.543 |
-| mudança de geometria (IoU abaixo de 0,98) | registro | 5.764 | 5.761 |
-| mudança de área (acima de 1%) | registro | 5.003 | 5.000 |
+| mudança de geometria (IoU entre 0 e 0,98) | registro | 5.512 | 5.509 |
+| mudança de área (acima de 1% e de 0,5 ha) | registro | 4.580 | 4.578 |
+| perímetro substituído (IoU 0) | registro | 252 | 252 |
 | mudança de ind_status | registro | 2.910 | 1.624 |
 | mudança de des_condic | registro | 1.364 | 1.174 |
 | novo | registro (código já existia) | 62 | 62 |
 
-4.826 das 5.764 mudanças de geometria vêm junto com mudança de área; 1.494 têm IoU abaixo de 0,5.
+4.228 das 5.512 mudanças de geometria vêm junto com mudança de área, e 1.242 têm IoU abaixo de 0,5.
+Dos 252 perímetros substituídos, 244 estão ativos (AT).
+
+### Antes e depois das melhorias de método (2026-12-20)
+
+| Contagem | Antes | Depois | Diferença |
+|---|---:|---:|---:|
+| Eventos | 34.780 | 34.357 | -423 |
+| mudança de área | 5.003 | 4.580 | -423 (variações de até 0,5 ha, 67 delas abaixo de 0,1 ha) |
+| mudança de geometria | 5.764 | 5.512 | -252 (viraram perímetro substituído) |
+| perímetro substituído | não existia | 252 | +252 |
+| Registros com área ou perímetro alterado | 5.941 | 5.901 | -40 (só tinham variação de área abaixo do piso) |
+| Alterações agrupadas por registro | não existia | 21.101 | |
+| Imóveis com evento | 20.785 | 20.785 | 0 |
+
+Das 21.101 alterações:
+
+- 14.069 têm um evento só.
+- 4.230 têm três eventos, o padrão de retificação: geometria, área e data.
+
+Por tipo principal:
+
+| Tipo principal | Alterações |
+|---|---:|
+| novo | 6.611 |
+| só `dat_atuali` | 6.208 |
+| geometria | 4.641 |
+| situação | 2.860 |
+| condição | 411 |
+| perímetro substituído | 252 |
+| só área | 118 |
+
+Evidência: [evidencias/historico_go_2026-05-03_2026-11-01.json](evidencias/historico_go_2026-05-03_2026-11-01.json).
+O "antes" está na versão anterior do mesmo arquivo no git.
 
 ### Transições de ind_status e quanto delas tem data
 
@@ -141,6 +187,6 @@ Com um único intervalo não dá para saber a ordem das duas mudanças; snapshot
 
 ## Limitações conhecidas do método
 
-- Limiares relativos: 67 mudanças de área ficam abaixo de 0,1 ha; IoU fixo pesa mais em imóvel pequeno. Avaliar piso absoluto.
+- O piso de área (0,5 ha) é fixo. O IoU de 0,98 continua sem piso e pesa mais em imóvel pequeno.
 - Registros com `dat_atuali` exatamente igual à data inicial (6) ficam sem data provável.
 - O sufixo ordinal de `id_registro` (só em linhas idênticas) depende da ordem das linhas no arquivo.

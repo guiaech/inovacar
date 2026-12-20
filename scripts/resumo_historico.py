@@ -12,7 +12,13 @@ import sys
 import duckdb
 
 from car_aberto import config
-from car_aberto.historico.diff import dir_eventos
+from car_aberto.historico.diff import (
+    LIMIAR_AREA,
+    LIMIAR_IOU,
+    PISO_AREA_HA,
+    PRIORIDADE,
+    dir_eventos,
+)
 from car_aberto.ingestao.para_geoparquet import dir_saida
 
 
@@ -30,7 +36,32 @@ def resumir(uf: str, ant: str, atu: str) -> dict:
         "uf": uf,
         "snapshot_anterior": ant,
         "snapshot_atual": atu,
+        "metodo": {
+            "limiar_area_relativo": LIMIAR_AREA,
+            "piso_area_ha": PISO_AREA_HA,
+            "limiar_iou": LIMIAR_IOU,
+            "perimetro_substituido": "IoU 0",
+            "agrupamento": "id_alteracao = par de registros no intervalo",
+        },
         "total_eventos": consultar(con, f"SELECT count(*) n FROM {e}")[0]["n"],
+        "total_alteracoes": consultar(con, f"SELECT count(DISTINCT id_alteracao) n FROM {e}")[0][
+            "n"
+        ],
+        "alteracoes_por_tipo_principal": consultar(
+            con,
+            f"""WITH t AS (SELECT id_alteracao, min(list_position({PRIORIDADE}, tipo_evento)) p,
+                                  count(*) n_eventos
+                           FROM {e} GROUP BY 1)
+                SELECT {PRIORIDADE}[p] AS principal, count(*) alteracoes,
+                       sum(n_eventos) AS eventos
+                FROM t GROUP BY 1 ORDER BY alteracoes DESC""",
+        ),
+        "eventos_por_alteracao": consultar(
+            con,
+            f"""SELECT n_eventos, count(*) alteracoes
+                FROM (SELECT id_alteracao, count(*) n_eventos FROM {e} GROUP BY 1)
+                GROUP BY 1 ORDER BY 1""",
+        ),
         "imoveis_com_evento": consultar(con, f"SELECT count(DISTINCT cod_imovel) n FROM {e}")[0][
             "n"
         ],
@@ -44,7 +75,8 @@ def resumir(uf: str, ant: str, atu: str) -> dict:
             f"""SELECT count(DISTINCT id_registro_atual) FILTER (
                          WHERE tipo_evento NOT IN ('novo', 'removido')) AS alterados,
                        count(DISTINCT id_registro_atual) FILTER (
-                         WHERE tipo_evento IN ('mudanca_area', 'mudanca_geometria')) AS retificados,
+                         WHERE tipo_evento IN ('mudanca_area', 'mudanca_geometria',
+                                           'perimetro_substituido')) AS retificados,
                        count(DISTINCT id_registro_atual) FILTER (
                          WHERE tipo_evento = 'mudanca_ind_status') AS mudaram_situacao
                 FROM {e}""",

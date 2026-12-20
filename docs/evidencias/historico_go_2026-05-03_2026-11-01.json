@@ -2,7 +2,74 @@
   "uf": "go",
   "snapshot_anterior": "2026-05-03",
   "snapshot_atual": "2026-11-01",
-  "total_eventos": 34780,
+  "metodo": {
+    "limiar_area_relativo": 0.01,
+    "piso_area_ha": 0.5,
+    "limiar_iou": 0.98,
+    "perimetro_substituido": "IoU 0",
+    "agrupamento": "id_alteracao = par de registros no intervalo"
+  },
+  "total_eventos": 34357,
+  "total_alteracoes": 21101,
+  "alteracoes_por_tipo_principal": [
+    {
+      "principal": "novo",
+      "alteracoes": 6611,
+      "eventos": 6611
+    },
+    {
+      "principal": "mudanca_dat_atuali",
+      "alteracoes": 6208,
+      "eventos": 6208
+    },
+    {
+      "principal": "mudanca_geometria",
+      "alteracoes": 4641,
+      "eventos": 12858
+    },
+    {
+      "principal": "mudanca_ind_status",
+      "alteracoes": 2860,
+      "eventos": 6650
+    },
+    {
+      "principal": "mudanca_des_condic",
+      "alteracoes": 411,
+      "eventos": 985
+    },
+    {
+      "principal": "perimetro_substituido",
+      "alteracoes": 252,
+      "eventos": 809
+    },
+    {
+      "principal": "mudanca_area",
+      "alteracoes": 118,
+      "eventos": 236
+    }
+  ],
+  "eventos_por_alteracao": [
+    {
+      "n_eventos": 1,
+      "alteracoes": 14069
+    },
+    {
+      "n_eventos": 2,
+      "alteracoes": 1974
+    },
+    {
+      "n_eventos": 3,
+      "alteracoes": 4230
+    },
+    {
+      "n_eventos": 4,
+      "alteracoes": 490
+    },
+    {
+      "n_eventos": 5,
+      "alteracoes": 338
+    }
+  ],
   "imoveis_com_evento": 20785,
   "por_tipo": [
     {
@@ -20,14 +87,14 @@
     {
       "tipo_evento": "mudanca_geometria",
       "escopo": "registro",
-      "n": 5764,
-      "com_data": 5761
+      "n": 5512,
+      "com_data": 5509
     },
     {
       "tipo_evento": "mudanca_area",
       "escopo": "registro",
-      "n": 5003,
-      "com_data": 5000
+      "n": 4580,
+      "com_data": 4578
     },
     {
       "tipo_evento": "mudanca_ind_status",
@@ -42,6 +109,12 @@
       "com_data": 1174
     },
     {
+      "tipo_evento": "perimetro_substituido",
+      "escopo": "registro",
+      "n": 252,
+      "com_data": 252
+    },
+    {
       "tipo_evento": "novo",
       "escopo": "registro",
       "n": 62,
@@ -51,7 +124,7 @@
   "registros_alterados": [
     {
       "alterados": 14490,
-      "retificados": 5941,
+      "retificados": 5901,
       "mudaram_situacao": 2910
     }
   ],
@@ -129,35 +202,35 @@
       "n": 33
     },
     {
-      "de": "Aguardando analise",
-      "para": "Analisado, em conformidade com a Lei n 12.651/2012",
-      "n": 12
-    },
-    {
       "de": "Analisado, aguardando regularizacao ambiental (Lei n 12.651/2012)",
       "para": "Aguardando analise",
       "n": 12
     },
     {
-      "de": "Analisado, aguardando atendimento a notificacao",
-      "para": "Cancelado por solicitacao do proprietario/possuidor",
+      "de": "Aguardando analise",
+      "para": "Analisado, em conformidade com a Lei n 12.651/2012",
+      "n": 12
+    },
+    {
+      "de": "Aguardando analise, apos revisao ou atendimento da notificacao",
+      "para": "Analisado, aguardando atendimento a notificacao",
       "n": 8
     }
   ],
   "municipios_top10": [
     {
       "municipio": "Rio Verde",
-      "eventos": 614,
+      "eventos": 607,
       "imoveis": 629
     },
     {
       "municipio": "Jatai",
-      "eventos": 461,
+      "eventos": 458,
       "imoveis": 450
     },
     {
       "municipio": "Niquelandia",
-      "eventos": 434,
+      "eventos": 430,
       "imoveis": 428
     },
     {
@@ -172,56 +245,56 @@
     },
     {
       "municipio": "Caiaponia",
-      "eventos": 351,
+      "eventos": 348,
       "imoveis": 348
     },
     {
       "municipio": "Catalao",
-      "eventos": 333,
+      "eventos": 327,
       "imoveis": 272
     },
     {
       "municipio": "Morrinhos",
-      "eventos": 332,
+      "eventos": 323,
       "imoveis": 281
     },
     {
       "municipio": "Itumbiara",
-      "eventos": 323,
+      "eventos": 316,
       "imoveis": 252
     },
     {
       "municipio": "Goias",
-      "eventos": 309,
+      "eventos": 300,
       "imoveis": 250
     }
   ],
-  "geometria_iou_abaixo_0_5": 1494,
+  "geometria_iou_abaixo_0_5": 1242,
   "novos_com_dat_criaca_anterior_ao_intervalo": 63,
   "eventos_por_mes_provavel": [
     {
       "mes": "2026-05",
-      "n": 4362
+      "n": 4293
     },
     {
       "mes": "2026-06",
-      "n": 4774
+      "n": 4720
     },
     {
       "mes": "2026-07",
-      "n": 5324
+      "n": 5257
     },
     {
       "mes": "2026-08",
-      "n": 5676
+      "n": 5597
     },
     {
       "mes": "2026-09",
-      "n": 6908
+      "n": 6843
     },
     {
       "mes": "2026-10",
-      "n": 6233
+      "n": 6145
     },
     {
       "mes": "2026-11",

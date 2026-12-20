@@ -7,7 +7,7 @@ from shapely.affinity import translate
 from shapely.geometry import MultiPolygon, box
 
 from car_aberto import config
-from car_aberto.historico.diff import comparar, dir_eventos, gravar_eventos, iou
+from car_aberto.historico.diff import agrupar, comparar, dir_eventos, gravar_eventos, iou
 from car_aberto.ingestao.carregar_uf import gerar_id_registro
 
 ANT, ATU = "2026-05-03", "2026-11-01"
@@ -80,9 +80,18 @@ def test_mudanca_status_e_condicao():
     assert (st.valor_anterior, st.valor_atual) == ("AT", "CA")
 
 
-@pytest.mark.parametrize("nova_area,espera", [(10.5, True), (10.05, False)])
-def test_mudanca_area_limiar_1pct(nova_area, espera):
-    df = eventos([reg("A")], [reg("A", area=nova_area)])
+@pytest.mark.parametrize(
+    "area,nova_area,espera",
+    [
+        (10.0, 10.6, True),  # 6% e 0,6 ha
+        (10.0, 10.5, False),  # 5%, mas 0,5 ha nao passa o piso
+        (10.0, 10.05, False),
+        (100.0, 102.0, True),
+        (100.0, 100.6, False),  # 0,6 ha, mas 0,6%
+    ],
+)
+def test_mudanca_area_limiar_1pct_e_piso(area, nova_area, espera):
+    df = eventos([reg("A", area=area)], [reg("A", area=nova_area)])
     assert ("mudanca_area" in set(df["tipo_evento"])) is espera
 
 
@@ -134,3 +143,40 @@ def test_dat_atuali_nula_em_registro_pareado_nao_e_mudanca():
 def test_dat_atuali_de_nula_para_preenchida_e_mudanca():
     df = eventos([reg("A", dat=None)], [reg("A", dat="2026-07-01")])
     assert tipos(df) == ["mudanca_dat_atuali"]
+
+
+def test_perimetro_substituido_quando_iou_zero():
+    longe = translate(QUADRADO, xoff=0.5)
+    df = eventos([reg("A")], [reg("A", geom=longe)])
+    assert "perimetro_substituido" in set(df["tipo_evento"])
+    assert "mudanca_geometria" not in set(df["tipo_evento"])
+    vizinho = translate(QUADRADO, xoff=0.01)  # encosta na borda: intersecao de area 0
+    assert "perimetro_substituido" in set(
+        eventos([reg("A")], [reg("A", geom=vizinho)])["tipo_evento"]
+    )
+
+
+def test_eventos_agrupados_por_registro():
+    df = eventos(
+        [reg("A"), reg("B")],
+        [
+            reg("A", "CA", "Cancelado por decisao administrativa", area=20.0, dat="2026-06-01"),
+            reg("B"),
+            reg("C"),
+        ],
+    )
+    assert df["id_alteracao"].nunique() == 2
+    g = agrupar(df)
+    assert len(g) == 2
+    a = g[g.cod_imovel.str.endswith("A")].iloc[0]
+    assert a.principal == "mudanca_ind_status"
+    assert a.n_eventos == len(df[df.cod_imovel.str.endswith("A")])
+    assert list(a.tipos) == [
+        "mudanca_ind_status",
+        "mudanca_des_condic",
+        "mudanca_area",
+        "mudanca_dat_atuali",
+    ]
+    c = g[g.cod_imovel.str.endswith("C")].iloc[0]
+    assert c.principal == "novo" and c.n_eventos == 1
+    assert agrupar(df.iloc[0:0]).empty
