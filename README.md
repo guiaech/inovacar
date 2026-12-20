@@ -10,7 +10,8 @@ Pronto: ingestão validada, GeoParquet 1.1 (Hilbert, bbox, zstd), índice H3, co
 Histórico: diff por registro entre disponibilizações ([docs/historico.md](docs/historico.md)).
 Log verificável: cada snapshot vira uma raiz Merkle registrada num log append-only com checkpoint assinado,
 e qualquer pessoa verifica offline se um registro estava ou não naquele snapshot ([docs/protocolo.md](docs/protocolo.md)).
-Em desenvolvimento: API OGC API Features e implantação pública.
+API estática no padrão OGC API Features publicada no Cloudflare R2, sem servidor (seção abaixo).
+Em desenvolvimento: API dinâmica, selo de qualidade, séries orbitais e painel.
 
 Projeto inscrito no InovaCAR, Ciclo 1, Desafio 3 (Edital 299/2026).
 
@@ -32,11 +33,71 @@ uv run car-aberto provar --uf go --snapshot 2026-11-01 --cod-imovel GO-0000000-X
 uv run car-aberto verificar prova.json --chave docs/chave_publica.txt
 ```
 
+## Demonstração pública
+
+URL: https://pub-4dc939f1795c41eaad2fc044706f9c63.r2.dev
+Hoje tem GO, snapshots de 2026-05-03 e 2026-11-01. Tudo são arquivos estáticos num bucket R2: não há servidor nem banco, e o Sicar não é consultado.
+
+| Caminho | Conteúdo |
+|---|---|
+| `api/index.json`, `api/conformance.json`, `api/collections.json` | Landing page, conformidade e coleções (OGC API Features) |
+| `api/imoveis/{cod_imovel}.json` | Estado atual do imóvel como Feature GeoJSON (EPSG:4674) |
+| `api/imoveis/{cod_imovel}/historico.json` | Eventos entre snapshots e provas de presença ou ausência no log assinado |
+| `api/filtros/mudou_situacao_ultimo_mes.json` | Imóveis cuja situação mudou entre os dois últimos snapshots |
+| `parquet/uf=go/snapshot=2026-11-01/part-0.parquet` | GeoParquet completo, lido por Range Requests |
+| `log/checkpoint`, `log/chave_publica.txt` | Checkpoint assinado e chave pública do log |
+
+O filtro de mudança de situação é o exemplo do próprio briefing: "imóveis que mudaram de situação no último mês".
+Ele lista os imóveis com mudança de `ind_status` ou `des_condic` entre os dois últimos snapshots.
+Com a republicação mensal do Sicar, esses snapshots distam um mês.
+No piloto distam 182 dias e o arquivo informa o intervalo real: são 3.326 imóveis de GO.
+
+```bash
+U=https://pub-4dc939f1795c41eaad2fc044706f9c63.r2.dev
+
+# 1. Landing page OGC com os links
+curl -s $U/api/index.json | jq '.links[] | {rel, href}'
+
+# 2. Imóveis que mudaram de situação entre os dois últimos snapshots
+curl -s $U/api/filtros/mudou_situacao_ultimo_mes.json | jq '{snapshot_anterior, snapshot_atual, numeroImoveis, exemplo: .imoveis[0]}'
+
+# 3. Um desses imóveis: estado atual e histórico com eventos e prova verificável
+COD=$(curl -s $U/api/filtros/mudou_situacao_ultimo_mes.json | jq -r '.imoveis[0].cod_imovel')
+curl -s $U/api/imoveis/$COD.json | jq '.properties'
+curl -s $U/api/imoveis/$COD/historico.json | jq '.provas["2026-11-01"]' > prova.json
+uv run car-aberto verificar prova.json --chave docs/chave_publica.txt
+```
+
+DuckDB, direto do bucket, lendo só os row groups necessários:
+
+```sql
+INSTALL httpfs; LOAD httpfs;
+SELECT municipio, ind_status, count(*) AS imoveis, round(sum(area_ha)) AS area_ha
+FROM read_parquet('https://pub-4dc939f1795c41eaad2fc044706f9c63.r2.dev/parquet/uf=go/snapshot=2026-11-01/part-0.parquet')
+WHERE municipio = 'Rio Verde'
+GROUP BY ALL ORDER BY imoveis DESC;
+```
+
+Medido em 2026-12-20, nas mesmas 20 consultas típicas: mediana de 4,0 MB lidos por consulta, contra 168,6 MB do zip,
+e p50 de 3,1 s a frio e 0,49 s quente. O GET na API estática leva 250 ms
+([docs/metricas.md](docs/metricas.md), seção 6).
+Custo do piloto: US$ 0 por mês dentro da franquia do R2. A estimativa nacional fica entre US$ 32 e 79 por mês
+([docs/custos.md](docs/custos.md)).
+O endereço `r2.dev` é de desenvolvimento. Em produção, o bucket fica atrás de um domínio próprio com cache.
+
+Publicar (credenciais do R2 no `.env`, nunca versionado):
+
+```bash
+uv run car-aberto api --uf go      # gera data/api a partir do GeoParquet
+uv run car-aberto enviar --uf go   # envia dados, log e API; pula o que tem o mesmo SHA-256
+```
+
 O dado bruto vem da consulta pública do Sicar (download manual por UF) e fica em
 `data/raw/{uf}/{aaaa-mm-dd}/`, onde a data é a data de disponibilização.
 
 - Dicionário de dados: [docs/dicionario.md](docs/dicionario.md)
 - Métricas: [docs/metricas.md](docs/metricas.md)
+- Custos: [docs/custos.md](docs/custos.md)
 - Protocolo do log: [docs/protocolo.md](docs/protocolo.md)
 - Limites: [docs/limites.md](docs/limites.md)
 - Adoção pelo governo: [docs/adocao.md](docs/adocao.md)
