@@ -1,10 +1,12 @@
-"""Linha de comando car-aberto: chave, publicar, provar, consistencia e verificar.
+"""Linha de comando car-aberto: chave, publicar, provar, consistencia, verificar, api e enviar.
 
   car-aberto chave                      gera o par de chaves (privada fora do repositorio)
   car-aberto publicar --uf go --snapshot 2026-11-01
   car-aberto provar --uf go --snapshot 2026-11-01 --cod-imovel GO-... --saida prova.json
   car-aberto consistencia --desde 3 --saida consistencia.json
   car-aberto verificar prova.json       offline, so com o JSON e docs/chave_publica.txt
+  car-aberto api --uf go                API estatica OGC em data/api
+  car-aberto enviar --uf go             envia ao bucket R2 (credenciais no .env, nunca impressas)
 
 O log prova o que o CAR Aberto observou na fonte, quando e com qual hash. Nao prova a veracidade
 do dado declarado nem substitui certidao oficial.
@@ -307,7 +309,34 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("arquivo", type=Path)
     v.add_argument("--chave", type=Path, default=config.ARQUIVO_CHAVE_PUBLICA)
 
+    g = sub.add_parser("api", help="gera a API estatica OGC em data/api a partir do GeoParquet")
+    g.add_argument("--uf", required=True)
+    g.add_argument("--url-base", help="URL publica do bucket (padrao: R2_PUBLIC_URL do .env)")
+    g.add_argument("--saida", type=Path, default=config.DIR_DADOS / "api")
+
+    e = sub.add_parser("enviar", help="envia dados, log e API estatica ao bucket R2 (idempotente)")
+    e.add_argument("--uf", required=True)
+    e.add_argument("--sem-api", action="store_true", help="nao envia data/api")
+    e.add_argument("--so-cors", action="store_true", help="so aplica a regra de CORS")
+    e.add_argument("--simular", action="store_true", help="lista o que enviaria, sem enviar")
+
     a = ap.parse_args(argv)
+    if a.comando == "api":
+        from car_aberto.api.estatica import Gerador
+        from car_aberto.publicacao.r2 import ler_env
+
+        url = a.url_base or ler_env()["R2_PUBLIC_URL"]
+        t0 = time.perf_counter()
+        res = Gerador(a.uf, url).gravar(a.saida)
+        res["segundos"] = round(time.perf_counter() - t0, 1)
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
+    if a.comando == "enviar":
+        from car_aberto.publicacao.r2 import executar_envio
+
+        res = executar_envio(a.uf, api=not a.sem_api, so_cors=a.so_cors, simular=a.simular)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
     if a.comando == "chave":
         arq = a.arquivo.expanduser()
         if arq.exists():
