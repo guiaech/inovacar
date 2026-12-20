@@ -1,6 +1,7 @@
 """Envio ao R2 sem rede: plano, tipos, cache, idempotencia e CORS com cliente falso."""
 
 import hashlib
+import json
 
 import pytest
 
@@ -28,6 +29,10 @@ def arvore(tmp_path):
     for rel, conteudo in arquivos.items():
         (dados / rel).parent.mkdir(parents=True, exist_ok=True)
         (dados / rel).write_bytes(conteudo)
+    api = {k: hashlib.sha256(v).hexdigest() for k, v in arquivos.items() if k.startswith("api/")}
+    (dados / "api" / "_manifest.json").write_text(
+        json.dumps({"objetos": api, "removidos": []}), encoding="utf-8"
+    )
     (docs / "evidencias").mkdir(parents=True)
     (docs / "evidencias" / "bench.json").write_bytes(b"{}")
     (docs / "chave_publica.txt").write_bytes(b"chave")
@@ -75,6 +80,8 @@ def test_plano_mantem_estrutura_e_so_a_uf(arvore):
         ("h3/uf=go/snapshot=2026-11-01/part-0.parquet", "application/vnd.apache.parquet", True),
         ("log/snapshots/go/2026-11-01/compromisso.json", "application/json", True),
         ("log/checkpoints/2.txt", "text/plain; charset=utf-8", True),
+        ("log/tile/0/000.p/2", "application/octet-stream", True),
+        ("log/snapshots/go/2026-11-01/tile/entries/x001/002", "application/octet-stream", True),
         ("raw/go/2026-11-01/manifest.json", "application/json", True),
         ("log/checkpoint", "text/plain; charset=utf-8", False),
         ("log/entradas.jsonl", "application/x-ndjson", False),
@@ -88,14 +95,6 @@ def test_plano_mantem_estrutura_e_so_a_uf(arvore):
 def test_tipo_e_cache(chave, tipo, longo):
     assert r2.tipo_conteudo(chave) == tipo
     assert r2.cache_control(chave) == (r2.CACHE_LONGO if longo else r2.CACHE_CURTO)
-
-
-def test_precisa_enviar():
-    assert r2.precisa_enviar("a", "s", 1, {}, {}) is True
-    assert r2.precisa_enviar("a", "s", 1, {"a": 2}, {"a": "s"}) is True
-    assert r2.precisa_enviar("a", "s", 1, {"a": 1}, {"a": "s"}) is False
-    assert r2.precisa_enviar("a", "s", 1, {"a": 1}, {"a": "x"}) is True
-    assert r2.precisa_enviar("a", "s", 1, {"a": 1}, {}) is None
 
 
 class S3Falso:
@@ -120,14 +119,25 @@ class S3Falso:
 
         return P()
 
-    def put_object(self, Bucket, Key, Body, ContentType, CacheControl, Metadata):
+    def put_object(self, Bucket, Key, Body, ContentType, CacheControl, Metadata=None):
         self.puts += 1
         self.objetos[Key] = {
-            "Body": Body.read(),
+            "Body": Body if isinstance(Body, bytes) else Body.read(),
             "ContentType": ContentType,
             "CacheControl": CacheControl,
             "Metadata": Metadata,
         }
+
+    def get_object(self, Bucket, Key):
+        if Key not in self.objetos:
+            raise KeyError("NoSuchKey")
+        import io
+
+        return {"Body": io.BytesIO(self.objetos[Key]["Body"])}
+
+    def delete_objects(self, Bucket, Delete):
+        for o in Delete["Objects"]:
+            self.objetos.pop(o["Key"], None)
 
     def head_object(self, Bucket, Key):
         self.heads += 1
@@ -140,35 +150,58 @@ class S3Falso:
         return self.cors
 
 
-def test_envio_idempotente(arvore):
+def test_plano_da_api_vem_do_manifest(arvore):
+    dados, docs = arvore
+    (dados / "api" / "orfao.json").write_bytes(b"{}")  # fora do manifest: nao vai
+    chaves = {c for _, c in r2.plano("go", dados, docs)}
+    assert "api/orfao.json" not in chaves and "api/_manifest.json" not in chaves
+    assert "api/index.json" in chaves
+
+
+def test_envio_incremental_com_manifest(arvore):
     dados, docs = arvore
     itens = r2.plano("go", dados, docs)
-    s3, estado = S3Falso(), {}
-    r = r2.enviar(s3, "b", itens, estado, threads=4)
-    assert r.enviados == len(itens) and r.pulados == 0
+    shas = r2.shas_api(dados)
+    s3 = S3Falso()
+    r, m = r2.enviar(s3, "b", itens, {}, shas, threads=4)
+    assert r.enviados == len(itens) and r.pulados == 0 and r.removidos == 0
     obj = s3.objetos["parquet/uf=go/snapshot=2026-11-01/part-0.parquet"]
     assert obj["Metadata"]["sha256"] == hashlib.sha256(b"PAR1").hexdigest()
     assert obj["CacheControl"] == r2.CACHE_LONGO
+    r2.gravar_manifest(s3, "b", "go", m)
+    assert r2.ler_manifest_remoto(s3, "b", "go") == m
 
-    r = r2.enviar(s3, "b", itens, estado, threads=4)
-    assert r.enviados == 0 and r.pulados == len(itens)
+    r, m2 = r2.enviar(s3, "b", itens, m, shas, threads=4)
+    assert r.enviados == 0 and r.pulados == len(itens) and m2 == m
 
-    # sem estado local: decide pelo metadado remoto, sem reenviar
-    r = r2.enviar(s3, "b", itens, {}, threads=4)
-    assert r.enviados == 0 and s3.heads == len(itens)
-
-    # um arquivo muda: so ele sobe
-    (dados / "api" / "index.json").write_bytes(b'{"novo":1}')
+    # um arquivo muda e um objeto sai do plano: so ele sobe, o outro e removido do bucket
+    (dados / "log" / "checkpoint").write_bytes(b"nota nova")
     puts = s3.puts
-    r = r2.enviar(s3, "b", itens, estado, threads=4)
-    assert r.enviados == 1 and s3.puts == puts + 1
+    menos = [i for i in itens if i[1] != "api/imoveis/GO-1.json"]
+    r, m3 = r2.enviar(s3, "b", menos, m, shas, threads=4)
+    assert (r.enviados, r.removidos) == (1, 1) and s3.puts == puts + 1
+    assert "api/imoveis/GO-1.json" not in s3.objetos and "api/imoveis/GO-1.json" not in m3
 
 
-def test_simular_nao_envia(arvore):
+def test_estado_remoto(monkeypatch, tmp_path):
+    s3 = S3Falso()
+    monkeypatch.setattr(r2, "ARQUIVO_ESTADO", tmp_path / "legado.json")
+    assert r2.estado_remoto(s3, "b", "go") == ({}, "vazio")
+    (tmp_path / "legado.json").write_text('{"a": "1"}', encoding="utf-8")
+    assert r2.estado_remoto(s3, "b", "go") == ({"a": "1"}, "estado local legado")
+    r2.gravar_manifest(s3, "b", "go", {"b": "2"})
+    assert r2.estado_remoto(s3, "b", "go") == ({"b": "2"}, "manifest remoto")
+
+
+def test_simular_nao_envia_nem_remove(arvore):
     dados, docs = arvore
-    s3, estado = S3Falso(), {}
-    r = r2.enviar(s3, "b", r2.plano("go", dados, docs), estado, simular=True, threads=2)
-    assert s3.puts == 0 and estado == {} and r.enviados > 0
+    s3 = S3Falso()
+    s3.objetos["api/velho.json"] = {"Body": b"x"}
+    r, _ = r2.enviar(
+        s3, "b", r2.plano("go", dados, docs), {"api/velho.json": "x"}, simular=True, threads=2
+    )
+    assert s3.puts == 0 and r.enviados > 0 and r.removidos == 1
+    assert "api/velho.json" in s3.objetos
 
 
 def test_cors_para_range_requests():

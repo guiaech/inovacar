@@ -7,10 +7,12 @@ esses valores.
 Estrutura no bucket: a mesma de data/ (parquet/, h3/, codigo/, log/, raw/{uf}/{snap}/manifest.json,
 api/), mais evidencias/ (copia de docs/evidencias) e log/chave_publica.txt.
 
-Idempotente: cada objeto leva o SHA-256 do conteudo no metadado x-amz-meta-sha256. Um estado local
-(data/.envio_r2.json) guarda chave -> sha256 do ultimo envio confirmado; o objeto e pulado se o
-SHA-256 local for igual ao do estado e o objeto existir no bucket com o mesmo tamanho. Sem estado,
-um HEAD le o metadado remoto.
+Incremental: o bucket guarda publicacao/manifest_{uf}.json (chave -> SHA-256 de cada objeto
+publicado). O envio compara o SHA-256 local com esse manifest, sobe so o que mudou, remove do
+bucket o que saiu do plano e grava o manifest novo. A API estatica entra pelo
+data/api/_manifest.json que car-aberto api escreve, sem reler os arquivos. Cada objeto leva tambem
+o SHA-256 no metadado x-amz-meta-sha256. Na primeira vez sem manifest remoto, vale o estado local
+do envio antigo (data/.envio_r2.json).
 """
 
 from __future__ import annotations
@@ -99,7 +101,7 @@ def tipo_conteudo(chave: str) -> str:
 def cache_control(chave: str) -> str:
     """Longo para o que pertence a um snapshot fechado; curto para indices e API."""
     imutavel = (
-        chave.startswith(("parquet/", "h3/", "codigo/", "log/snapshots/"))
+        chave.startswith(("parquet/", "h3/", "codigo/", "log/snapshots/", "log/tile/"))
         or chave.startswith("log/checkpoints/")
         or (chave.startswith("raw/") and chave.endswith("manifest.json"))
     )
@@ -119,6 +121,18 @@ def _arquivos(raiz: Path) -> Iterable[Path]:
         yield raiz
     elif raiz.is_dir():
         yield from sorted(p for p in raiz.rglob("*") if p.is_file())
+
+
+def _manifest_api(api_dir: Path) -> dict[str, str]:
+    """Objetos da API estatica segundo data/api/_manifest.json (escrito por car-aberto api)."""
+    arq = api_dir / "_manifest.json"
+    if not arq.exists():
+        return {}
+    return json.loads(arq.read_text(encoding="utf-8"))["objetos"]
+
+
+def shas_api(dir_dados: Path | None = None) -> dict[str, str]:
+    return _manifest_api((dir_dados or config.DIR_DADOS) / "api")
 
 
 def plano(
@@ -150,28 +164,20 @@ def plano(
     for ev in sorted((docs / "evidencias").glob("*.json")):
         itens.append((ev, f"evidencias/{ev.name}"))
     if api:
-        sob_dados(dados / "api")
+        api_dir = dados / "api"
+        for chave in sorted(_manifest_api(api_dir)):
+            itens.append((api_dir / chave.removeprefix("api/"), chave))
     chaves = [c for _, c in itens]
     if len(set(chaves)) != len(chaves):
         raise ValueError("chave repetida no plano de envio")
     return itens
 
 
-def precisa_enviar(chave: str, sha: str, tamanho: int, remoto: dict, estado: dict) -> bool | None:
-    """True envia, False pula, None = sem estado local, decidir por HEAD."""
-    if chave not in remoto:
-        return True
-    if remoto[chave] != tamanho:
-        return True
-    if chave in estado:
-        return estado[chave] != sha
-    return None
-
-
 @dataclass
 class Resultado:
     enviados: int = 0
     pulados: int = 0
+    removidos: int = 0
     bytes_enviados: int = 0
     bytes_total: int = 0
 
@@ -192,16 +198,6 @@ def cliente(env: dict[str, str]):
             max_pool_connections=64,
         ),
     )
-
-
-def listar_remoto(s3, bucket: str, prefixos: Iterable[str]) -> dict[str, int]:
-    remoto: dict[str, int] = {}
-    pag = s3.get_paginator("list_objects_v2")
-    for prefixo in prefixos:
-        for pagina in pag.paginate(Bucket=bucket, Prefix=prefixo):
-            for o in pagina.get("Contents", []):
-                remoto[o["Key"]] = o["Size"]
-    return remoto
 
 
 def aplicar_cors(s3, bucket: str) -> dict:
@@ -238,26 +234,71 @@ def conferir_cors(url_publica: str, chave: str, abrir=None) -> dict:
     return {"ok": ok, "metodos": sorted(metodos), "headers": cabec}
 
 
+def chave_manifest(uf: str) -> str:
+    return f"publicacao/manifest_{uf.lower()}.json"
+
+
+def manifest_publicado(url_publica: str, uf: str, abrir=None) -> dict[str, str] | None:
+    """Manifest remoto (chave -> sha256) pela URL publica, sem credenciais. None se nao houver."""
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(
+        f"{url_publica.rstrip('/')}/{chave_manifest(uf)}",
+        headers={"User-Agent": "car-aberto/0.1", "Cache-Control": "no-cache"},
+    )
+    try:
+        with (abrir or urllib.request.urlopen)(req, timeout=60) as r:
+            return json.loads(r.read())["objetos"]
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def ler_manifest_remoto(s3, bucket: str, uf: str) -> dict[str, str] | None:
+    try:
+        corpo = s3.get_object(Bucket=bucket, Key=chave_manifest(uf))["Body"].read()
+    except Exception as e:
+        if "NoSuchKey" in type(e).__name__ or "NoSuchKey" in str(e) or "404" in str(e):
+            return None
+        raise
+    return json.loads(corpo)["objetos"]
+
+
+def estado_remoto(s3, bucket: str, uf: str) -> tuple[dict[str, str], str]:
+    """O que esta publicado: manifest remoto; na primeira vez, o estado local do envio antigo
+    (data/.envio_r2.json), que registrou o SHA-256 de cada objeto enviado."""
+    m = ler_manifest_remoto(s3, bucket, uf)
+    if m is not None:
+        return m, "manifest remoto"
+    if ARQUIVO_ESTADO.exists():
+        return json.loads(ARQUIVO_ESTADO.read_text(encoding="utf-8")), "estado local legado"
+    return {}, "vazio"
+
+
 def enviar(
     s3,
     bucket: str,
     itens: list[tuple[Path, str]],
-    estado: dict[str, str],
+    remoto: dict[str, str],
+    shas: dict[str, str] | None = None,
     simular: bool = False,
     threads: int = 48,
-) -> Resultado:
-    prefixos = sorted({c.split("/", 1)[0] + "/" for _, c in itens})
-    remoto = listar_remoto(s3, bucket, prefixos)
+    remover: bool = True,
+) -> tuple[Resultado, dict[str, str]]:
+    """Sobe so o que tem SHA-256 diferente do publicado e remove do bucket o que saiu do plano.
+    Devolve o resultado e o novo manifest (chave -> sha256)."""
+    shas = shas or {}
     res = Resultado()
+    novo: dict[str, str] = {}
 
     def um(item: tuple[Path, str]) -> tuple[str, str, int, bool]:
         arq, chave = item
-        sha, tam = sha256_arquivo(arq), arq.stat().st_size
-        decisao = precisa_enviar(chave, sha, tam, remoto, estado)
-        if decisao is None:
-            meta = s3.head_object(Bucket=bucket, Key=chave).get("Metadata", {})
-            decisao = meta.get("sha256") != sha
-        if decisao and not simular:
+        sha = shas.get(chave) or sha256_arquivo(arq)
+        tam = arq.stat().st_size
+        enviar_ = remoto.get(chave) != sha
+        if enviar_ and not simular:
             with arq.open("rb") as f:
                 s3.put_object(
                     Bucket=bucket,
@@ -267,19 +308,36 @@ def enviar(
                     CacheControl=cache_control(chave),
                     Metadata={"sha256": sha},
                 )
-        return chave, sha, tam, decisao
+        return chave, sha, tam, enviar_
 
     with ThreadPoolExecutor(threads) as ex:
         for chave, sha, tam, enviado in ex.map(um, itens):
             res.bytes_total += tam
+            novo[chave] = sha
             if enviado:
                 res.enviados += 1
                 res.bytes_enviados += tam
             else:
                 res.pulados += 1
-            if not simular:
-                estado[chave] = sha
-    return res
+
+    sumiram = sorted(set(remoto) - set(novo)) if remover else []
+    res.removidos = len(sumiram)
+    if sumiram and not simular:
+        for i in range(0, len(sumiram), 1000):
+            lote = [{"Key": k} for k in sumiram[i : i + 1000]]
+            s3.delete_objects(Bucket=bucket, Delete={"Objects": lote, "Quiet": True})
+    return res, novo
+
+
+def gravar_manifest(s3, bucket: str, uf: str, manifest: dict[str, str]) -> None:
+    corpo = json.dumps({"objetos": manifest}, sort_keys=True, separators=(",", ":")).encode()
+    s3.put_object(
+        Bucket=bucket,
+        Key=chave_manifest(uf),
+        Body=corpo,
+        ContentType="application/json",
+        CacheControl="no-cache",
+    )
 
 
 def executar_envio(uf: str, api: bool = True, so_cors: bool = False, simular: bool = False) -> dict:
@@ -300,20 +358,22 @@ def executar_envio(uf: str, api: bool = True, so_cors: bool = False, simular: bo
             }
     if so_cors:
         return {"cors": cors}
-    estado = (
-        json.loads(ARQUIVO_ESTADO.read_text(encoding="utf-8")) if ARQUIVO_ESTADO.exists() else {}
-    )
-    itens = plano(uf, api=api)
-    try:
-        res = enviar(s3, bucket, itens, estado, simular=simular)
-    finally:
-        if not simular:
-            ARQUIVO_ESTADO.write_text(json.dumps(estado, sort_keys=True), encoding="utf-8")
+    remoto, origem = estado_remoto(s3, bucket, uf)
+    itens, shas = plano(uf, api=api), shas_api()
+    if not api:  # sem a API, nao remove o que esta publicado em api/
+        itens_api = {k: v for k, v in remoto.items() if k.startswith("api/")}
+    res, novo = enviar(s3, bucket, itens, remoto, shas, simular=simular, remover=api)
+    if not api:
+        novo.update(itens_api)
+    if not simular:
+        gravar_manifest(s3, bucket, uf, novo)
     return {
         "uf": uf.lower(),
+        "estado_anterior": origem,
         "objetos": len(itens),
         "enviados": res.enviados,
         "pulados": res.pulados,
+        "removidos": res.removidos,
         "mb_enviados": round(res.bytes_enviados / 1e6, 1),
         "mb_total": round(res.bytes_total / 1e6, 1),
         "segundos": round(time.perf_counter() - t0, 1),
