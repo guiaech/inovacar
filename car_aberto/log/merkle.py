@@ -52,13 +52,17 @@ class Arvore:
     def de_dados(cls, dados: Iterable[bytes]) -> Arvore:
         return cls(hash_folha(d) for d in dados)
 
+    def _no(self, nivel: int, indice: int) -> bytes:
+        """Hash da subarvore completa de 2**nivel folhas que comeca em indice * 2**nivel."""
+        return self.niveis[nivel][indice]
+
     def _mth(self, inicio: int, fim: int) -> bytes:
         """MTH(D[inicio:fim]). Subarvore completa e alinhada sai direto dos niveis."""
         n = fim - inicio
         if n == 0:
             return RAIZ_VAZIA
         if n & (n - 1) == 0 and inicio % n == 0:
-            return self.niveis[n.bit_length() - 1][inicio // n]
+            return self._no(n.bit_length() - 1, inicio // n)
         k = _k(n)
         return hash_no(self._mth(inicio, inicio + k), self._mth(inicio + k, fim))
 
