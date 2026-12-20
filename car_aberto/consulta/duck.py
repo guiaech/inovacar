@@ -47,9 +47,11 @@ class Fonte:
     @staticmethod
     def _ler(base: str, uf: str, snapshot: str) -> str:
         """Aponta direto para a particao pedida. Um glob sobre todos os snapshots faria o
-        DuckDB ler o rodape de cada arquivo antes de descarta-lo (~0,26 MB por snapshot em GO)."""
+        DuckDB ler o rodape de cada arquivo antes de descarta-lo (~0,26 MB por snapshot em GO).
+        Sobre HTTP nao ha listagem de pasta: o arquivo e nomeado (part-0.parquet)."""
+        arquivo = "part-0.parquet" if base.startswith(("http://", "https://")) else "*.parquet"
         return (
-            f"read_parquet('{base}/uf={uf}/snapshot={snapshot}/*.parquet', "
+            f"read_parquet('{base}/uf={uf}/snapshot={snapshot}/{arquivo}', "
             "hive_partitioning=true, hive_types={'snapshot': VARCHAR})"
         )
 

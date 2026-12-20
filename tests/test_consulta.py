@@ -3,6 +3,8 @@ import pytest
 import shapely
 from shapely.geometry import Point
 
+from car_aberto.consulta.duck import Fonte
+
 
 def _forca_bruta(gdf, geom):
     return set(gdf.loc[gdf.intersects(geom), "id_registro"])
@@ -130,3 +132,11 @@ def test_rejeita_uf_e_snapshot_invalidos(base):
         ConsultaCAR("go'; --", snapshot="2026-11-01")
     with pytest.raises(ValueError):
         ConsultaCAR("go", snapshot="2026-11-01/../x")
+
+
+def test_fonte_http_nomeia_o_arquivo():
+    f = Fonte(base_imoveis="https://pub.test/parquet", base_h3="/local/h3")
+    assert "https://pub.test/parquet/uf=go/snapshot=2026-11-01/part-0.parquet" in f.imoveis(
+        "go", "2026-11-01"
+    )
+    assert "/local/h3/uf=go/snapshot=2026-11-01/*.parquet" in f.h3("go", "2026-11-01")
