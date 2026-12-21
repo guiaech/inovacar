@@ -12,6 +12,9 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
+from car_aberto import config
+from car_aberto.historico.diff import cruza_troca_de_fonte
+
 if TYPE_CHECKING:
     from car_aberto.api.estatica import Gerador
 
@@ -19,7 +22,7 @@ TIPOS_SITUACAO = ("mudanca_ind_status", "mudanca_des_condic")
 
 
 def mudou_situacao(ger: Gerador, eventos: pd.DataFrame) -> dict:
-    from car_aberto.api.estatica import _valor, chave_codigo
+    from car_aberto.api.estatica import AVISO_TROCA_FONTE, _valor, chave_codigo
 
     if len(ger.snapshots) < 2:
         ant, atu = None, ger.atual
@@ -77,6 +80,11 @@ def mudou_situacao(ger: Gerador, eventos: pd.DataFrame) -> dict:
         "snapshot_atual": atu,
         "dias_entre_snapshots": (
             (pd.Timestamp(atu) - pd.Timestamp(ant)).days if ant is not None else None
+        ),
+        **(
+            {"aviso_fonte": AVISO_TROCA_FONTE.format(inicio=config.INICIO_FONTE_GPKG)}
+            if ant is not None and cruza_troca_de_fonte(ant, atu)
+            else {}
         ),
         "numeroImoveis": len(itens),
         "mudancas_por_campo": por_campo,

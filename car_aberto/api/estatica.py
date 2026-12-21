@@ -43,7 +43,7 @@ import shapely
 from car_aberto import config
 from car_aberto.canonico import VERSAO_ESQUEMA
 from car_aberto.cli import dir_snapshot_log
-from car_aberto.historico.diff import PRIORIDADE, dir_eventos
+from car_aberto.historico.diff import PRIORIDADE, cruza_troca_de_fonte, dir_eventos
 from car_aberto.ingestao.para_geoparquet import dir_saida
 from car_aberto.log.checkpoint import LogGlobal
 
@@ -54,6 +54,12 @@ AVISO = (
     "analise do orgao estadual nem certidao oficial."
 )
 FONTE = "Sicar, consulta publica, base de downloads por UF (camada AREA_IMOVEL)"
+AVISO_TROCA_FONTE = (
+    "A partir da base de {inicio} o Sicar publica pela consulta nova (consulta.car.gov.br, GPKG), "
+    "em que ind_status, dat_criaca e dat_atuali tem outra definicao e cancelados nao aparecem. "
+    "Entre um snapshot anterior e um posterior a essa data, mudancas de ind_status e dat_atuali "
+    "e a saida de cancelados nao sao tratadas como alteracao do cadastro (docs/historico.md)."
+)
 LICENCA = "Dados publicos do Sicar; codigo do CAR Aberto sob Apache-2.0"
 DICIONARIO = "https://github.com/guiaech/inovacar/blob/main/docs/dicionario.md"
 CONFORMANCE = [
@@ -475,6 +481,11 @@ class Gerador:
                     "id_registro_anterior": _valor(p["id_registro_anterior"]),
                     "id_registro_atual": _valor(p["id_registro_atual"]),
                     "principal": p["tipo_evento"],
+                    **(
+                        {"troca_de_fonte": True}
+                        if cruza_troca_de_fonte(p["snapshot_anterior"], p["snapshot_atual"])
+                        else {}
+                    ),
                     "mudancas": [
                         {
                             "tipo": r["tipo_evento"],
@@ -511,10 +522,15 @@ class Gerador:
                 "indice_log": d["indice_log"],
                 "checkpoint": f"log/checkpoints/{d['checkpoint']}.txt",
             }
+        inicio = config.INICIO_FONTE_GPKG
+        cruza = any(v["desde"] < inicio for v in versoes) and any(
+            v["desde"] >= inicio for v in versoes
+        )
         return {
             "cod_imovel": cod,
             "versoes": versoes,
             "alteracoes": self.alteracoes(eventos),
+            **({"aviso_fonte": AVISO_TROCA_FONTE.format(inicio=inicio)} if cruza else {}),
             "log": log,
             "como_verificar": (
                 f"car-aberto verificar --url {self.url_base} --uf {self.uf} --cod-imovel {cod}. "

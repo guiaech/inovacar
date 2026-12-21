@@ -345,3 +345,28 @@ def test_gravar_e_regravar(lago, tmp_path):
     mtime = alvo.stat().st_mtime_ns
     assert lago["ger"].gravar(tmp_path / "api")["escritos"] == 0
     assert alvo.stat().st_mtime_ns == mtime
+
+
+def test_sem_troca_de_fonte_sem_aviso(lago):
+    hist = lago["docs"][f"imoveis/{chave_codigo(lago['mudou'])}/historico.json"]
+    assert "aviso_fonte" not in hist
+    assert all("troca_de_fonte" not in a for a in hist["alteracoes"])
+    assert "aviso_fonte" not in lago["docs"]["filtros/mudou_situacao_ultimo_mes.json"]
+
+
+def test_troca_de_fonte_marca_alteracao_historico_e_filtro(lago, monkeypatch):
+    from car_aberto import config
+    from car_aberto.api.filtros import mudou_situacao
+
+    monkeypatch.setattr(config, "INICIO_FONTE_GPKG", ATU)
+    ger = lago["ger"]
+    versoes, _ = ger._versoes()
+    cod = lago["mudou"]
+    eventos = ger._eventos()
+    ev = [r for r in eventos.to_dict("records") if r["cod_imovel"] == cod]
+    hist = ger.historico(cod, versoes[cod], ev, {})
+    assert "consulta.car.gov.br" in hist["aviso_fonte"]
+    assert all(a["troca_de_fonte"] for a in hist["alteracoes"])
+    assert "aviso_fonte" in mudou_situacao(ger, eventos)
+    inalterado = next(c for c, v in versoes.items() if len(v) == 1)
+    assert "aviso_fonte" not in ger.historico(inalterado, versoes[inalterado], None, {})
