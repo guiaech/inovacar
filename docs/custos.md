@@ -21,61 +21,86 @@ Fonte: https://developers.cloudflare.com/r2/pricing/ (página atualizada em 2026
   Cache, WAF e controle de bots exigem domínio próprio (https://developers.cloudflare.com/r2/buckets/public-buckets/).
   Um domínio no plano gratuito da Cloudflare não muda a conta abaixo.
 
-## Piloto GO (medido em 2026-12-20)
+## O que foi medido em GO (2026-12-20)
 
-Evidências: [evidencias/envio_go_2026-12-20.json](evidencias/envio_go_2026-12-20.json) e
+Evidências: [evidencias/republicacao_go_2026-12-20.json](evidencias/republicacao_go_2026-12-20.json),
+[evidencias/envio_go_2026-12-20.json](evidencias/envio_go_2026-12-20.json) e
 [evidencias/bench_remoto_go_2026-12-20.json](evidencias/bench_remoto_go_2026-12-20.json).
 
+Formato atual: prova sob demanda pelos tiles, sem prova embutida no histórico.
+
 | Conteúdo no bucket | Objetos | MB |
-|---|---|---|
-| GeoParquet, índice H3 e índice por código dos 2 snapshots | 6 | 340,6 |
-| Eventos, log (folhas, compromissos, checkpoints), manifests, evidências, chave pública | 16 | 26,1 |
-| API estática: 245.362 imóveis (estado atual e histórico com provas) e filtro | 490.729 | 4.740,5 |
-| **Total** | **490.751** | **5.107,2** |
+|---|---:|---:|
+| GeoParquet e índices H3 e por código dos 2 snapshots, tabela de eventos | 7 | 342,0 |
+| Tiles C2SP do log e das duas árvores de snapshot | 3.810 | 63,2 |
+| Log (folhas, compromissos, checkpoints, carimbos), manifests, evidências | 19 | 25,0 |
+| API estática: 245.362 imóveis (estado atual e histórico) e filtro | 490.729 | 1.357,7 |
+| **Total** | **494.565** | **1.787,9** |
 
-- Envio inicial: 490.751 PutObject (classe A), 98 min de uma conexão doméstica.
-  O reenvio sem mudanças pulou os 22 objetos de dados em 1,8 s (idempotência por SHA-256).
-- **Custo do mês: US$ 0,00.** 5,1 GB e 0,49 milhão de operações classe A cabem na franquia.
-- Sem franquia, o mesmo mês custaria US$ 0,09 de armazenamento e US$ 2,21 de envio inicial.
+Na sessão 3, com a prova embutida em cada histórico, a API ocupava 4.740,5 MB. O histórico médio caiu de 15,7 KB para 1,8 KB.
 
-## Escala nacional (8 milhões de imóveis, extrapolado)
+Quanto muda por snapshot novo em GO (simulação com dado real: a API publicada com maio, depois chega novembro):
 
-Fator de escala: 8.000.000 / 246.211 imóveis de GO = 32,5. GO tem perímetros de tamanho médio.
-PA e RS ou BA ainda não foram medidos, por isso o fator é provisório.
+- Dados novos: cerca de 217 MB.
+  - GeoParquet com os índices: 172 MB.
+  - Folhas e tiles da árvore do snapshot: 45 MB.
+- API: 41.581 objetos regravados de 490.729 (8,5%), com 40 MB a mais.
+  - Históricos: só os 20.785 imóveis com evento.
+  - Estados: 20.792.
+  - Índices e filtro: 4.
+- O intervalo simulado tem seis meses. Num mês, a fração tende a ser menor; uso o número de seis meses como teto.
 
-Premissas:
+## Três cenários
 
-- Um snapshot por mês e 12 snapshots guardados no primeiro ano.
-- Dados por snapshot: GO tem 184 MB (GeoParquet 147, H3 9, código 15, folhas do log 13).
-  Em escala nacional são 6,0 GB por snapshot e 72 GB no ano.
-- Leitura: 1 milhão de consultas analíticas por mês via DuckDB.
-  Cada uma faz em mediana 63,5 requisições Range (medido), o que dá 63,5 milhões de GetObject.
-  Somam-se 10 milhões de GET na API estática.
-- Imóveis que mudam por mês: 10% (no piloto, 8,4% dos imóveis de GO tiveram evento em seis meses).
-  A premissa é folgada de propósito.
+Fator de escala a partir de GO (246.211 imóveis).
+PA e RS ou BA ainda não foram medidos, por isso os fatores são provisórios.
+Valores em US$ por mês, no regime do primeiro ano (12 snapshots mensais guardados), com os preços acima e a franquia
+mensal descontada.
 
-**Cenário A: formato do piloto, com as provas dentro de cada historico.json.**
-O histórico de um imóvel em GO tem 16,9 KB com 2 snapshots, cerca de 8,4 KB por snapshot.
-Com 12 snapshots, a API nacional chega a cerca de 830 GB.
-Como o checkpoint muda todo mês, todos os 8 milhões de históricos são regravados a cada mês.
+Premissas comuns:
 
-**Cenário B: provas sob demanda.** O historico.json leva só os eventos.
-A prova sai das folhas do snapshot, que são públicas, e do checkpoint, calculada pelo cliente ou por `car-aberto provar`.
-A API nacional fica em cerca de 40 GB, e só são regravados os imóveis que mudaram.
+- Armazenamento no fim do ano 1: 1,79 GB iniciais mais 12 snapshots de 0,26 GB (217 MB de dados e 40 MB de API) por
+  246 mil imóveis.
+- Escrita por mês: 43,5 mil PutObject por 246 mil imóveis. São os 41.581 objetos da API e cerca de 1.940 arquivos de
+  dados e tiles do snapshot novo.
+- Leitura: cada consulta analítica via DuckDB faz em mediana 63,5 requisições Range (medido no benchmark remoto).
+  Um GET na API estática é uma requisição.
 
-| Item mensal (ano 1, em regime) | Cenário A | Cenário B |
-|---|---|---|
-| Armazenamento | 900 GB = US$ 16,65 | 112 GB = US$ 2,07 |
-| Classe A (regravação mensal) | 8,8 mi = US$ 39,60 | 1,6 mi = US$ 7,20 |
-| Classe B (73,5 mi, menos 10 mi gratuitos) | US$ 22,86 | US$ 22,86 |
-| Egress | US$ 0 | US$ 0 |
-| **Total** | **cerca de US$ 79 por mês** | **cerca de US$ 32 por mês** |
+| | Piloto GO | Adoção com alguns estados | Nacional |
+|---|---:|---:|---:|
+| Imóveis | 246 mil | 1,5 milhão (cerca de 6 UFs do porte de GO) | 8 milhões |
+| Fator sobre GO | 1 | 6,1 | 32,5 |
+| Armazenamento no fim do ano 1 | 4,9 GB | 30 GB | 160 GB |
+| Consultas analíticas por mês | 10 mil | 200 mil | 1 milhão |
+| GETs na API estática por mês | 100 mil | 2 milhões | 10 milhões |
+| PutObject por mês | 43,5 mil | 265 mil | 1,41 milhão |
+| Armazenamento (acima de 10 GB) | 0,00 | 0,37 | 2,78 |
+| Classe A (acima de 1 milhão) | 0,00 | 0,00 | 1,85 |
+| Classe B (acima de 10 milhões) | 0,00 | 1,69 | 22,86 |
+| Egress | 0,00 | 0,00 | 0,00 |
+| **Total por mês** | **US$ 0,00** | **cerca de US$ 2** | **cerca de US$ 28** |
 
-O cenário B é o recomendado para escala nacional e é melhoria prevista do formato.
-Em qualquer cenário o custo dobra só se o volume de leitura dobrar, e o Sicar não recebe nenhuma dessas requisições.
+Contas da coluna nacional:
+
+- Armazenamento: (160 − 10) GB × 0,0185 = 2,78.
+- Classe A: (1,41 − 1) milhão × 4,50 = 1,85.
+- Classe B: 1 milhão × 63,5 + 10 milhões = 73,5 milhões. Descontados os 10 milhões gratuitos, (73,5 − 10) × 0,36 = 22,86.
+
+Sem a franquia, o piloto GO custaria US$ 0,09 de armazenamento, US$ 0,20 de escrita e US$ 0,27 de leitura: US$ 0,56 por mês.
+
+A leitura domina o custo nacional, e cresce só com o uso real.
+Um domínio próprio com cache da Cloudflare atende parte dos GETs sem chegar ao R2.
+O Sicar não recebe nenhuma dessas requisições.
+
+Comparação com o formato da sessão 3 (prova embutida, todos os históricos regravados todo mês):
+
+- A conta nacional era de cerca de US$ 79 por mês (900 GB e 8,8 milhões de PutObject por mês).
+- Com tiles e republicação incremental, fica em cerca de US$ 28.
 
 Limites desta conta:
 
-- Não inclui o custo de quem gera os arquivos: uma máquina comum gerou GO em 23 min.
-- Não inclui o teste de carga com k6, que ainda falta.
-- O r2.dev não deve ser usado em produção. O domínio próprio com cache reduz as requisições classe B que chegam ao R2.
+- Não inclui a máquina que gera os arquivos. Em GO, uma máquina comum gera a API inteira em 147 s em memória e grava
+  só o que mudou.
+- O teste de carga leve está em [evidencias/k6_go_2026-12-20.json](evidencias/k6_go_2026-12-20.json).
+  Um teste com a carga nacional não foi feito.
+- O `r2.dev` não deve ser usado em produção.

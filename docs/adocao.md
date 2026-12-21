@@ -3,8 +3,14 @@
 O CAR Aberto foi desenhado para começar sem depender do governo e terminar como o jeito oficial de publicar a base.
 Cada fase funciona sozinha e pode ser revertida sem perda para quem usa o Sicar hoje.
 
-Custos marcados "a medir na S5" serão medidos na sessão de implantação, com o bucket e a máquina reais. Não estimamos
-números sem medição.
+Os custos vêm de [custos.md](custos.md): preços do Cloudflare R2 de 2026-12-20 aplicados ao que foi medido no piloto GO,
+extrapolado com premissas explícitas para alguns estados e para o país.
+
+| Cenário | Imóveis | Custo mensal do bucket (ano 1) |
+|---|---:|---:|
+| Piloto GO | 246 mil | US$ 0,00 (dentro da franquia; US$ 0,56 sem ela) |
+| Adoção com alguns estados | 1,5 milhão | cerca de US$ 2 |
+| Nacional | 8 milhões | cerca de US$ 28 |
 
 ## Fase 0: espelho independente com prova de observação (protótipo atual)
 
@@ -13,8 +19,8 @@ números sem medição.
 - O que exige do governo: nada. Usa só a consulta pública, com download manual e sem contornar captcha.
 - Critério de sucesso: GO publicado com pelo menos dois snapshots no log; qualquer pessoa verifica offline uma prova de
   presença, uma de ausência e a consistência do log usando só `docs/chave_publica.txt`.
-- Custo estimado: armazenamento e transferência do bucket público, a medir na S5. A ordem de grandeza do armazenamento é
-  171,7 MB publicados por snapshot de GO ([metricas.md](metricas.md)).
+- Custo medido: US$ 0,00 por mês, porque cabe na franquia do R2. GO publicado ocupa 1,79 GB e 494.565 objetos.
+  Cada snapshot novo acrescenta cerca de 0,26 GB e regrava cerca de 43,5 mil objetos ([custos.md](custos.md)).
 - Como reverter: apagar o bucket. Nada no Sicar muda.
 - Limite: a prova atesta o que o CAR Aberto observou, não o que o SFB publicou ([limites.md](limites.md)).
 
@@ -26,7 +32,10 @@ números sem medição.
   guarda da chave Ed25519 do órgão. Não muda o Sicar nem o fluxo de inscrição.
 - Critério de sucesso: um mês de publicações com checkpoint assinado pelo SFB, raiz de cada UF batendo com a da Fase 0 para
   o mesmo arquivo, e o log consistente entre os meses.
-- Custo estimado: horas de equipe para implantar e custo de bucket e execução mensal, a medir na S5.
+- Custo estimado:
+  - Horas de equipe para implantar.
+  - Bucket: cerca de US$ 2 por mês com alguns estados e cerca de US$ 28 por mês com o país inteiro ([custos.md](custos.md)).
+  - Execução: em GO, a API inteira é gerada em 147 s em memória numa máquina comum, e só o que mudou é gravado e enviado.
 - Como reverter: parar o agendamento. O log já publicado continua verificável; a base de downloads continua como está.
 
 ## Fase 2: exportação diária ou incremental do Sicar
@@ -36,7 +45,10 @@ números sem medição.
   quais colunas públicas entram.
 - Critério de sucesso: atraso entre a mudança no Sicar e a publicação menor que um dia, com o diff por registro igual ao de
   uma exportação completa do mesmo dia.
-- Custo estimado: desenvolvimento no Sicar e custo de execução diária, a medir na S5.
+- Custo estimado: o desenvolvimento no Sicar não foi estimado.
+  - Bucket: a republicação incremental só envia o que mudou. Snapshots mais frequentes aumentam as escritas na proporção
+    dos imóveis alterados, não do tamanho da base.
+  - Escala: 1,41 milhão de PutObject por mês no cenário nacional mensal, a US$ 4,50 por milhão.
 - Como reverter: voltar à exportação mensal da Fase 1. O log aceita qualquer frequência.
 
 ## Fase 3: downloads e bancos migram para o CAR Aberto
@@ -46,6 +58,8 @@ números sem medição.
 - O que exige do governo: comunicação oficial, URL estável e compromisso de manter o log append-only.
 - Critério de sucesso: queda mensurável no tráfego de download completo por UF e uso das provas em pelo menos uma instituição
   financeira ou órgão, a definir com o SFB.
-- Custo estimado: a medir na S5 com o tráfego real. A leitura mediana de 4,0 MB por consulta contra 168,6 MB do zip da UF
-  ([metricas.md](metricas.md)) indica a direção, não o valor.
+- Custo estimado: a leitura domina.
+  - No cenário nacional, 1 milhão de consultas analíticas e 10 milhões de GETs por mês custam cerca de US$ 23 de requisições.
+  - Egress é zero ([custos.md](custos.md)).
+  - A leitura mediana é de 4,0 MB por consulta, contra 168,6 MB do zip da UF ([metricas.md](metricas.md)).
 - Como reverter: reativar o download por UF, que nunca precisa ser desligado.
