@@ -1,0 +1,63 @@
+{
+  "data": "2026-12-20",
+  "alvo": "bucket R2 publico (r2.dev), GO",
+  "ferramenta": "k6 v2.4.0, script scripts/k6_carga.js",
+  "carga": {
+    "usuarios_virtuais": 20,
+    "duracao": "2m",
+    "pausa_entre_iteracoes": "0 a 0,5 s",
+    "mistura": {
+      "GET api/imoveis/{cod}.json": 0.6,
+      "GET api/imoveis/{cod}/historico.json": 0.1,
+      "Range 256 KB no GeoParquet": 0.3
+    },
+    "codigos": "500 sorteados entre os 245.362 da API (lista fora do repositorio)"
+  },
+  "cliente": "Windows, conexao domestica no Brasil",
+  "resultado": {
+    "requisicoes": 5067,
+    "req_por_s": 41.8,
+    "falhas": 0,
+    "checks_ok": 6553,
+    "checks_falhos": 0,
+    "ms_todas": {
+      "avg": 224.0,
+      "med": 189.0,
+      "p(90)": 367.5,
+      "p(95)": 406.6,
+      "p(99)": 526.8,
+      "max": 1152.9
+    },
+    "ms_imovel": {
+      "avg": 221.6,
+      "med": 186.0,
+      "p(90)": 369.3,
+      "p(95)": 407.9,
+      "p(99)": 547.6,
+      "max": 1152.9
+    },
+    "ms_historico": {
+      "avg": 318.2,
+      "med": 346.4,
+      "p(90)": 443.2,
+      "p(95)": 475.3,
+      "p(99)": 603.4,
+      "max": 1136.6
+    },
+    "ms_range": {
+      "avg": 198.0,
+      "med": 187.6,
+      "p(90)": 234.5,
+      "p(95)": 252.3,
+      "p(99)": 317.6,
+      "max": 1026.1
+    },
+    "mb_recebidos": 404.5
+  },
+  "limiares": {
+    "falhas": "<1%",
+    "p95 imovel e historico": "<1500 ms",
+    "p95 range": "<3000 ms",
+    "todos_passaram": true
+  }
+}
