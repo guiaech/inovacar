@@ -1,0 +1,77 @@
+{
+  "descricao": "Arredondamento das coordenadas do GeoJSON das fichas imoveis/{cod}.json para 6 casas decimais (cerca de 11 cm). GO, snapshots 2026-05-03 e 2026-11-01.",
+  "data": "2026-12-20",
+  "escopo": {
+    "arredondado": "imoveis/{cod}.json (geometria GeoJSON de exibicao)",
+    "historico_json": "nao tem geometria; sem mudanca (historico medio igual antes e depois)",
+    "nao_muda": [
+      "GeoParquet (precisao original)",
+      "id_versao e folhas do log (WKB canonico do GeoParquet, grade 1e-7)",
+      "tiles, checkpoints e carimbos"
+    ]
+  },
+  "metodo": "shapely.set_precision(grade 1e-6, modo que preserva validade); se o poligono colapsar, arredondamento ponto a ponto; residuos do escritor GeoJSON reescritos com 6 casas",
+  "validacao_go_2026_11_01": {
+    "geometrias": 246211,
+    "tipo_mantido_multipolygon": 246211,
+    "invalidas_com_arredondamento_ponto_a_ponto": 468,
+    "invalidas_com_modo_que_preserva_validade": 0,
+    "colapsadas_tratadas_ponto_a_ponto": 1,
+    "diferenca_relativa_de_area_p99": 0.000707,
+    "amostra_de_fichas_publicadas_validada": {
+      "geometrias": 3006,
+      "invalidas": 0
+    }
+  },
+  "antes": {
+    "fichas": 245362,
+    "ficha_media_b": 3708,
+    "ficha_mediana_b": 2617.0,
+    "ficha_total_mb": 909.8,
+    "historicos": 245362,
+    "historico_medio_b": 1818,
+    "api_total_mb": 1424.9
+  },
+  "depois": {
+    "fichas": 245362,
+    "ficha_media_b": 2940,
+    "ficha_mediana_b": 2276.0,
+    "ficha_total_mb": 721.4,
+    "historicos": 245362,
+    "historico_medio_b": 1818,
+    "api_total_mb": 1236.5
+  },
+  "reducao_ficha_media_pct": 20.7,
+  "geracao_incremental": {
+    "arquivos": 490729,
+    "escritos": 245362,
+    "iguais": 245367,
+    "removidos": 0,
+    "bytes": 1169275858,
+    "comparado_com": "manifest remoto",
+    "segundos": 235.7
+  },
+  "envio_incremental": {
+    "estado_anterior": "manifest remoto",
+    "objetos": 494567,
+    "enviados": 245364,
+    "pulados": 249203,
+    "removidos": 0,
+    "mb_enviados": 721.4,
+    "segundos": 2953.9,
+    "objetos_por_segundo": 83.1
+  },
+  "verificacao_na_url_real": {
+    "cod_imovel": "GO-5200100-4AF4A6371B9E4897993F82DC21A21CBA",
+    "resultado": "presenca nos dois snapshots, carimbo OK",
+    "requisicoes_tiles": [
+      8,
+      6
+    ],
+    "bytes_tiles": [
+      59319,
+      53984
+    ],
+    "ficha_max_casas_decimais": 6
+  }
+}

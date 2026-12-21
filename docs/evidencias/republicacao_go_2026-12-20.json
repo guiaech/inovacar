@@ -49,7 +49,7 @@
       },
       "envio_estimado_s": 524,
       "objetos_a_enviar": 43521,
-      "nota_envio": "estimado pela taxa medida no envio completo (objetos por segundo); 1.940 = dados e tiles do snapshot novo"
+      "nota_envio": "estimado pela taxa medida no envio completo (objetos por segundo); 1.940 = dados e tiles do snapshot novo. Taxa confirmada num envio incremental real em 2026-12-20 (arredondamento das fichas: 245.364 objetos em 2.953,9 s, 83,1 por segundo). Continua estimativa: o snapshot de dezembro de GO nao foi obtido (ver docs/fontes.md)"
     }
   },
   "tamanho_historico_json": {
