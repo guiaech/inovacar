@@ -19,11 +19,14 @@ Cada evento leva id_alteracao, o mesmo para todos os eventos de um par de regist
 intervalo (uma retificacao que muda area, geometria e data e uma alteracao com tres eventos).
 agrupar() devolve uma linha por alteracao.
 
-Troca de fonte: a base de 2026-12-17 em diante vem da consulta nova (GPKG), em que ind_status,
-dat_criaca e dat_atuali tem outro significado (22,6 mil PE de GO viraram AT e a fonte nova nao
-publica cancelados). Num intervalo que cruza essa troca, mudanca_ind_status, mudanca_dat_atuali e
-removido de registro cancelado nao sao gerados: compararia definicoes diferentes, nao o cadastro.
-O que foi suprimido fica contado em suprimidos_na_troca_de_fonte (docs/historico.md).
+Troca de fonte: a base de 2026-12-17 em diante vem da consulta nova (GPKG). Comparada com a base
+anterior em GO, dat_atuali mudou em 157,6 mil imoveis, 140 mil para data anterior ao inicio
+do intervalo (retroativa: nao pode ser atualizacao nova), e 22,6 mil PE viraram AT, so 276 com
+dat_atuali nova no intervalo. A fonte nova tambem nao publica cancelados. Num intervalo que cruza
+essa troca: mudanca_ind_status e mudanca_dat_atuali so entram se a dat_atuali nova cair dentro do
+intervalo, e removido de registro cancelado nao entra. O resto (novo, removido nao cancelado,
+des_condic, area, geometria) segue a regra de sempre. O que foi suprimido fica contado em
+df.attrs['suprimidos'] (docs/historico.md).
 """
 
 from __future__ import annotations
@@ -62,6 +65,7 @@ PRIORIDADE = [
 ]
 # Tipos que nao se comparam entre fontes com semantica diferente (ver docstring).
 SUPRIMIDOS_NA_TROCA = ("mudanca_ind_status", "mudanca_dat_atuali", "removido_cancelado")
+SEM_DATA_NO_INTERVALO = ("mudanca_ind_status", "mudanca_dat_atuali")
 COLUNAS = [
     "id_registro",
     "cod_imovel",
@@ -190,9 +194,12 @@ def comparar(
 
     def ev(tipo, escopo, x, y, va=None, vb=None):
         if troca_de_fonte:
-            chave = "removido_cancelado" if tipo == "removido" and va == "CA" else tipo
-            if chave in suprimidos:
-                suprimidos[chave] += 1
+            suprime = (tipo == "removido" and va == "CA") or (
+                tipo in SEM_DATA_NO_INTERVALO
+                and _data_provavel(y["dat_atuali"], inicio, fim) is None
+            )
+            if suprime:
+                suprimidos["removido_cancelado" if tipo == "removido" else tipo] += 1
                 return
         ref = y if y is not None else x
         data = _data_provavel(y["dat_atuali"], inicio, fim) if y is not None else None

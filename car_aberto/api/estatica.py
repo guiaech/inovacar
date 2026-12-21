@@ -55,10 +55,11 @@ AVISO = (
 )
 FONTE = "Sicar, consulta publica, base de downloads por UF (camada AREA_IMOVEL)"
 AVISO_TROCA_FONTE = (
-    "A partir da base de {inicio} o Sicar publica pela consulta nova (consulta.car.gov.br, GPKG), "
-    "em que ind_status, dat_criaca e dat_atuali tem outra definicao e cancelados nao aparecem. "
-    "Entre um snapshot anterior e um posterior a essa data, mudancas de ind_status e dat_atuali "
-    "e a saida de cancelados nao sao tratadas como alteracao do cadastro (docs/historico.md)."
+    "A partir da base de {inicio} o Sicar publica pela consulta nova (consulta.car.gov.br, GPKG). "
+    "Na troca, dat_atuali mudou de forma retroativa em boa parte dos imoveis, muitos PE viraram AT "
+    "sem atualizacao datada e cancelados deixaram de ser publicados. Entre um snapshot anterior e "
+    "um posterior a essa data, mudanca de ind_status ou dat_atuali so conta como alteracao se a "
+    "dat_atuali nova cair no intervalo, e a saida de cancelados nao conta (docs/historico.md)."
 )
 LICENCA = "Dados publicos do Sicar; codigo do CAR Aberto sob Apache-2.0"
 DICIONARIO = "https://github.com/guiaech/inovacar/blob/main/docs/dicionario.md"

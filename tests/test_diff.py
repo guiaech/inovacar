@@ -191,26 +191,38 @@ def test_troca_de_fonte_pela_data():
 
 
 def test_troca_de_fonte_suprime_so_o_que_nao_se_compara():
+    fim = config.INICIO_FONTE_GPKG
     ant = [
         reg("A", "PE", dat="2026-01-01"),
         reg("B", area=10.0),
         reg("C", "CA", "Cancelado por duplicidade"),
         reg("D"),
+        reg("F", "PE", dat="2026-01-01"),
+        reg("G", dat="2026-01-01"),
     ]
     atu = [
-        reg("A", "AT", dat="2026-12-10"),  # status e data: definicao nova, nao entra
+        reg("A", "AT", dat="2021-04-10"),  # status e data retroativa: nao entra
         reg("B", area=20.0),  # area: comparavel, entra
         reg("E"),  # novo: entra
+        reg("F", "AT", dat="2026-12-10"),  # status com data nova no intervalo: entra
+        reg("G", dat=None),  # data que vira nula: nao entra
     ]
-    df = comparar(gdf(*ant), gdf(*atu), ATU, config.INICIO_FONTE_GPKG)
-    assert tipos(df) == ["mudanca_area", "novo", "removido"]
+    df = comparar(gdf(*ant), gdf(*atu), ATU, fim)
+    assert tipos(df) == [
+        "mudanca_area",
+        "mudanca_dat_atuali",
+        "mudanca_ind_status",
+        "novo",
+        "removido",
+    ]
+    assert set(df[df.tipo_evento.str.startswith("mudanca_")]["cod_imovel"].str[-1]) == {"B", "F"}
     assert df[df.tipo_evento == "removido"].iloc[0]["cod_imovel"].endswith("D")
     assert df.attrs["troca_de_fonte"] is True
     assert df.attrs["suprimidos"] == {
         "mudanca_ind_status": 1,
-        "mudanca_dat_atuali": 1,
+        "mudanca_dat_atuali": 2,
         "removido_cancelado": 1,
     }
-    sem = comparar(gdf(*ant), gdf(*atu), ATU, config.INICIO_FONTE_GPKG, troca_de_fonte=False)
-    assert "mudanca_ind_status" in set(sem["tipo_evento"])
+    sem = comparar(gdf(*ant), gdf(*atu), ATU, fim, troca_de_fonte=False)
+    assert (sem["tipo_evento"] == "mudanca_ind_status").sum() == 2
     assert sem.attrs["suprimidos"] == {}
