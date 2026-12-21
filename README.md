@@ -28,7 +28,8 @@ Log verificável (a chave privada fica fora do repositório, em `~/.car-aberto/c
 
 ```bash
 uv run car-aberto chave --nome github.com/guiaech/inovacar/log
-uv run car-aberto publicar --uf go --snapshot 2026-11-01
+uv run car-aberto publicar --uf go --snapshot 2026-11-01 --carimbo   # entrada no log, tiles e carimbo RFC 3161
+uv run car-aberto carimbar                                           # carimba checkpoints antigos sem .tsr
 uv run car-aberto provar --uf go --snapshot 2026-11-01 --cod-imovel GO-0000000-XXXX --saida prova.json
 uv run car-aberto verificar prova.json --chave docs/chave_publica.txt
 ```
@@ -42,10 +43,11 @@ Hoje tem GO, snapshots de 2026-05-03 e 2026-11-01. Tudo são arquivos estáticos
 |---|---|
 | `api/index.json`, `api/conformance.json`, `api/collections.json` | Landing page, conformidade e coleções (OGC API Features) |
 | `api/imoveis/{cod_imovel}.json` | Estado atual do imóvel como Feature GeoJSON (EPSG:4674) |
-| `api/imoveis/{cod_imovel}/historico.json` | Eventos entre snapshots e provas de presença ou ausência no log assinado |
+| `api/imoveis/{cod_imovel}/historico.json` | Versões, alterações entre snapshots e dica de índice no log |
 | `api/filtros/mudou_situacao_ultimo_mes.json` | Imóveis cuja situação mudou entre os dois últimos snapshots |
 | `parquet/uf=go/snapshot=2026-11-01/part-0.parquet` | GeoParquet completo, lido por Range Requests |
-| `log/checkpoint`, `log/chave_publica.txt` | Checkpoint assinado e chave pública do log |
+| `log/checkpoint`, `log/checkpoints/<N>.tsr`, `log/chave_publica.txt` | Checkpoint assinado, carimbo RFC 3161 e chave pública |
+| `log/tile/`, `log/snapshots/go/<data>/tile/` | Árvores Merkle em tiles C2SP, para montar a prova sob demanda |
 
 O filtro de mudança de situação é o exemplo do próprio briefing: "imóveis que mudaram de situação no último mês".
 Ele lista os imóveis com mudança de `ind_status` ou `des_condic` entre os dois últimos snapshots.
@@ -61,12 +63,19 @@ curl -s $U/api/index.json | jq '.links[] | {rel, href}'
 # 2. Imóveis que mudaram de situação entre os dois últimos snapshots
 curl -s $U/api/filtros/mudou_situacao_ultimo_mes.json | jq '{snapshot_anterior, snapshot_atual, numeroImoveis, exemplo: .imoveis[0]}'
 
-# 3. Um desses imóveis: estado atual e histórico com eventos e prova verificável
+# 3. Um desses imóveis: estado atual, histórico e prova montada pelos tiles do log
 COD=$(curl -s $U/api/filtros/mudou_situacao_ultimo_mes.json | jq -r '.imoveis[0].cod_imovel')
 curl -s $U/api/imoveis/$COD.json | jq '.properties'
-curl -s $U/api/imoveis/$COD/historico.json | jq '.provas["2026-11-01"]' > prova.json
-uv run car-aberto verificar prova.json --chave docs/chave_publica.txt
+curl -s $U/api/imoveis/$COD/historico.json | jq '.alteracoes'
+uv run car-aberto verificar --url $U --uf go --cod-imovel $COD
 ```
+
+O `verificar --url` não usa prova embutida. Ele confere a presença ou a ausência do imóvel em cada snapshot assim:
+
+- baixa só os tiles do log necessários (padrão C2SP tlog-tiles, o mesmo do Certificate Transparency);
+- lê os registros do imóvel no GeoParquet por Range Request;
+- confere tudo contra o checkpoint assinado e o carimbo de tempo RFC 3161 da FreeTSA
+  ([docs/protocolo.md](docs/protocolo.md), seção 7.1).
 
 DuckDB, direto do bucket, lendo só os row groups necessários:
 
@@ -81,7 +90,8 @@ GROUP BY ALL ORDER BY imoveis DESC;
 Medido em 2026-12-20, nas mesmas 20 consultas típicas: mediana de 4,0 MB lidos por consulta, contra 168,6 MB do zip,
 e p50 de 3,1 s a frio e 0,49 s quente. O GET na API estática leva 250 ms
 ([docs/metricas.md](docs/metricas.md), seção 6).
-Custo do piloto: US$ 0 por mês dentro da franquia do R2. A estimativa nacional fica entre US$ 32 e 79 por mês
+Custo do piloto: US$ 0 por mês dentro da franquia do R2.
+A estimativa é de cerca de US$ 2 por mês com alguns estados e cerca de US$ 28 por mês em escala nacional
 ([docs/custos.md](docs/custos.md)).
 O endereço `r2.dev` é de desenvolvimento. Em produção, o bucket fica atrás de um domínio próprio com cache.
 
