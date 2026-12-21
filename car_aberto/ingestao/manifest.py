@@ -19,6 +19,17 @@ def sha256(caminho: Path, bloco: int = 1 << 22) -> str:
     return h.hexdigest()
 
 
+FONTE_SHAPEFILE = "Sicar, consulta publica, base de downloads por UF"
+FONTE_GPKG = "Sicar, consulta.car.gov.br, base por UF em GPKG (tema Perimetros dos Imoveis)"
+
+
+def _camada(p: Path, dir_snapshot: Path) -> str:
+    """Pasta da camada (area_imovel/...) ou, no GPKG solto na pasta do snapshot, pelo nome."""
+    if p.parent != dir_snapshot:
+        return p.parent.name
+    return "area_imovel" if "AREA_IMOVEL" in p.name.upper() else p.stem.lower()
+
+
 def gerar_manifest(
     dir_snapshot: Path,
     data_download: str,
@@ -38,7 +49,7 @@ def gerar_manifest(
             arquivos.append(
                 {
                     "arquivo": p.relative_to(dir_snapshot).as_posix(),
-                    "camada": p.parent.name,
+                    "camada": _camada(p, dir_snapshot),
                     "bytes": p.stat().st_size,
                     "sha256": sha256(p),
                 }
@@ -52,7 +63,9 @@ def gerar_manifest(
     return {
         **m,
         "data_download": data_download,
-        "fonte": "Sicar, consulta publica, base de downloads por UF",
+        "fonte": FONTE_GPKG
+        if any(a["arquivo"].lower().endswith(".gpkg") for a in arquivos)
+        else FONTE_SHAPEFILE,
         "arquivos": arquivos,
     }
 

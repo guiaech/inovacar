@@ -1,7 +1,12 @@
 """Le a camada AREA_IMOVEL de um snapshot bruto do Sicar e devolve um GeoDataFrame limpo.
 
+Duas fontes: o shapefile da base de downloads antiga (data/raw/{uf}/{data}/area_imovel/*.shp)
+e o GPKG da consulta nova (data/raw/{uf}/{data}/*AREA_IMOVEL*.gpkg, de 2026-12-17 em diante).
+O GPKG e levado ao mesmo esquema do shapefile (ver adaptar_gpkg e docs/fontes.md).
+
 Passos: encoding pelo .cpg (latin1 se ausente), esquema conferido, colunas em minusculas,
-datas dd/mm/aaaa para date, cod_municipio_ibge derivado de cod_imovel, make_valid com contagem,
+datas dd/mm/aaaa (ou ISO no GPKG) para date, cod_municipio_ibge derivado de cod_imovel,
+make_valid com contagem,
 geometria canonica (MultiPolygon, grade fixa, normalize; ver car_aberto/canonico.py) em EPSG:4674,
 area em ha no Albers IBGE e divergencia contra num_area.
 """
@@ -11,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import unicodedata
 from pathlib import Path
 
 import geopandas as gpd
@@ -36,6 +42,60 @@ def localizar_shp(dir_camada: Path) -> Path:
     return shps[0]
 
 
+def localizar_fonte(dir_snapshot: Path) -> Path:
+    """O arquivo da camada AREA_IMOVEL de um snapshot: um .shp em area_imovel/ ou um GPKG
+    *AREA_IMOVEL*.gpkg na pasta do snapshot (ou em area_imovel/). Exatamente um."""
+    camada = dir_snapshot / "area_imovel"
+    candidatos = sorted(camada.glob("*.shp")) + sorted(camada.glob("*.gpkg"))
+    candidatos += sorted(
+        p for p in dir_snapshot.glob("*.gpkg") if config.CAMADA_GPKG in p.name.upper()
+    )
+    if len(candidatos) != 1:
+        raise FileNotFoundError(
+            f"esperado 1 .shp ou .gpkg da AREA_IMOVEL em {dir_snapshot}, achei {len(candidatos)}"
+        )
+    return candidatos[0]
+
+
+def sem_acentos(v):
+    """Texto em ASCII sem acentos, como na base antiga: decompoe (NFD) e descarta o que nao e
+    ASCII. 'análise' vira 'analise' e 'Lei nº' vira 'Lei n', igual ao shapefile."""
+    if v is None or (not isinstance(v, str) and pd.isna(v)):
+        return v
+    return unicodedata.normalize("NFD", str(v)).encode("ascii", "ignore").decode("ascii")
+
+
+def adaptar_gpkg(gdf: gpd.GeoDataFrame, camada: str) -> tuple[gpd.GeoDataFrame, dict]:
+    """Leva o GPKG da consulta nova ao esquema do shapefile antigo. Devolve o que foi mapeado.
+
+    - cod_tema nao existe no GPKG: vem do nome da camada (AREA_IMOVEL), o mesmo valor do shapefile.
+    - texto (nom_tema, des_condic, municipio) em ASCII sem acentos, para comparar com a base antiga.
+    - datas ISO (aaaa-mm-dd) em vez de dd/mm/aaaa: tratadas em para_data.
+    - CRS: o cabecalho do GPKG diz EPSG:4326, mas a camada DICIONARIO declara SRID 4674 e as
+      coordenadas sao as mesmas do shapefile (98,9% das geometrias canonicas identicas em GO entre
+      2026-11-01 e 2026-12-17). Rotulo corrigido para 4674, sem transformar coordenadas.
+    - num_retific: coluna nova, guardada como extra (fora do registro canonico v1)."""
+    mapa: dict = {"formato": "gpkg", "camada": camada}
+    if "cod_tema" not in gdf.columns:
+        gdf["cod_tema"] = camada
+        mapa["cod_tema"] = f"ausente no GPKG; preenchido com o nome da camada ({camada})"
+    alterados = {}
+    for c in ("nom_tema", "des_condic", "municipio"):
+        if c in gdf.columns:
+            antes = gdf[c]
+            gdf[c] = antes.map(sem_acentos)
+            alterados[c] = int((antes.fillna("") != gdf[c].fillna("")).sum())
+    mapa["texto_sem_acentos_linhas_alteradas"] = alterados
+    crs = gdf.crs
+    mapa["crs_declarado_no_arquivo"] = None if crs is None else CRS(crs).to_string()
+    if crs is None or CRS(crs).to_epsg() in (4326, 4674):
+        gdf = gdf.set_crs(config.CRS_BASE, allow_override=True)
+        mapa["crs_adotado"] = f"{config.CRS_BASE} (rotulo, sem transformar coordenadas)"
+    else:
+        raise ValueError(f"CRS inesperado no GPKG: {crs}")
+    return gdf, mapa
+
+
 def detectar_encoding(shp: Path) -> str:
     cpg = shp.with_suffix(".cpg")
     if cpg.exists():
@@ -52,10 +112,11 @@ def conferir_esquema(colunas: list[str], esperadas: list[str] | None = None) -> 
         raise EsquemaInvalido(f"colunas ausentes: {faltando}")
 
 
-def para_data(serie: pd.Series) -> tuple[pd.Series, int]:
-    """Converte dd/mm/aaaa para date. Vazio vira nulo. Devolve tambem as falhas de conversao."""
+def para_data(serie: pd.Series, formato: str | None = None) -> tuple[pd.Series, int]:
+    """Converte texto de data (dd/mm/aaaa por padrao) para date. Vazio vira nulo. Devolve tambem
+    as falhas de conversao."""
     texto = serie.astype("string").str.strip().replace("", pd.NA)
-    convertida = pd.to_datetime(texto, format=config.FORMATO_DATA, errors="coerce")
+    convertida = pd.to_datetime(texto, format=formato or config.FORMATO_DATA, errors="coerce")
     falhas = int((texto.notna() & convertida.isna()).sum())
     return convertida.dt.date.astype(object).where(convertida.notna(), None), falhas
 
@@ -116,18 +177,28 @@ def gerar_id_registro(gdf: gpd.GeoDataFrame) -> pd.Series:
     return s.where(ordem == 0, s + "-" + ordem.astype(str))
 
 
-def carregar_camada(dir_camada: Path, uf: str) -> tuple[gpd.GeoDataFrame, dict]:
-    shp = localizar_shp(dir_camada)
-    encoding = detectar_encoding(shp)
-    gdf = gpd.read_file(shp, encoding=encoding, engine="pyogrio")
+def carregar_camada(arquivo: Path, uf: str) -> tuple[gpd.GeoDataFrame, dict]:
+    """arquivo: .shp ou .gpkg (ou a pasta area_imovel/ com um .shp, como antes)."""
+    if arquivo.is_dir():
+        arquivo = localizar_shp(arquivo)
+    gpkg = arquivo.suffix.lower() == ".gpkg"
+    if gpkg:
+        encoding = "UTF-8"
+        gdf = gpd.read_file(arquivo, layer=config.CAMADA_GPKG, engine="pyogrio")
+    else:
+        encoding = detectar_encoding(arquivo)
+        gdf = gpd.read_file(arquivo, encoding=encoding, engine="pyogrio")
     gdf.columns = [c if c == "geometry" else c.lower() for c in gdf.columns]
-    conferir_esquema(list(gdf.columns))
     rel: dict = {
-        "arquivo": shp.name,
+        "arquivo": arquivo.name,
+        "formato": "gpkg" if gpkg else "shapefile",
         "encoding": encoding,
-        "cpg_presente": shp.with_suffix(".cpg").exists(),
+        "cpg_presente": None if gpkg else arquivo.with_suffix(".cpg").exists(),
         "imoveis_lidos": len(gdf),
     }
+    if gpkg:
+        gdf, rel["mapeamento_gpkg"] = adaptar_gpkg(gdf, config.CAMADA_GPKG)
+    conferir_esquema(list(gdf.columns))
 
     crs_lido = gdf.crs
     if crs_lido is None:
@@ -144,8 +215,13 @@ def carregar_camada(dir_camada: Path, uf: str) -> tuple[gpd.GeoDataFrame, dict]:
     for c in ("mod_fiscal", "num_area"):
         gdf[c] = pd.to_numeric(gdf[c], errors="coerce").astype("float64")
     rel["datas_invalidas"] = {}
+    if "num_retific" in gdf.columns:
+        gdf["num_retific"] = pd.to_numeric(gdf["num_retific"], errors="coerce").astype("Int32")
+    else:
+        gdf["num_retific"] = pd.array([pd.NA] * len(gdf), dtype="Int32")
+    formato_data = config.FORMATO_DATA_GPKG if gpkg else config.FORMATO_DATA
     for c in config.COLUNAS_DATA:
-        gdf[c], falhas = para_data(gdf[c])
+        gdf[c], falhas = para_data(gdf[c], formato_data)
         rel["datas_invalidas"][c] = falhas
         rel.setdefault("datas_nulas", {})[c] = int(gdf[c].isna().sum())
 
@@ -175,6 +251,7 @@ def carregar_camada(dir_camada: Path, uf: str) -> tuple[gpd.GeoDataFrame, dict]:
     ordem = [
         "id_registro",
         *config.COLUNAS_AREA_IMOVEL,
+        *config.COLUNAS_EXTRAS,
         "cod_municipio_ibge",
         "area_ha",
         "geometry",
@@ -185,8 +262,8 @@ def carregar_camada(dir_camada: Path, uf: str) -> tuple[gpd.GeoDataFrame, dict]:
 def carregar_uf(
     uf: str, snapshot: str, dir_raw: Path | None = None
 ) -> tuple[gpd.GeoDataFrame, dict]:
-    dir_camada = (dir_raw or config.DIR_RAW) / uf.lower() / snapshot / "area_imovel"
-    gdf, rel = carregar_camada(dir_camada, uf)
+    arquivo = localizar_fonte((dir_raw or config.DIR_RAW) / uf.lower() / snapshot)
+    gdf, rel = carregar_camada(arquivo, uf)
     rel = {"uf": uf.lower(), "snapshot": snapshot, **rel}
     log.info(
         "%s %s: %d imoveis, %d geometrias corrigidas, divergencia mediana de area %.3f%%",

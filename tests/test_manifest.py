@@ -24,3 +24,15 @@ def test_manifest_sem_disponibilizacao(tmp_path):
     assert m["data_referencia"].startswith("2026-05-03")
     with pytest.raises(ValueError):
         gerar_manifest(d.parent, "2026-05-31", False)
+
+
+def test_manifest_gpkg_da_consulta_nova(tmp_path):
+    from car_aberto.ingestao.manifest import FONTE_GPKG, FONTE_SHAPEFILE
+
+    d = tmp_path / "pa" / "2026-12-17"
+    d.mkdir(parents=True)
+    (d / "PA_AREA_IMOVEL.gpkg").write_bytes(b"g")
+    m = gerar_manifest(d, "2026-12-20")
+    assert m["fonte"] == FONTE_GPKG != FONTE_SHAPEFILE
+    assert m["arquivos"][0]["camada"] == "area_imovel"
+    assert m["uf"] == "pa"

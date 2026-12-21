@@ -57,6 +57,16 @@ COLUNAS_AREA_IMOVEL = [
 COLUNAS_DATA = ["dat_criaca", "dat_atuali"]
 FORMATO_DATA = "%d/%m/%Y"
 
+# Fonte nova (consulta.car.gov.br, a partir da base de 2026-12-17): GPKG com a camada AREA_IMOVEL,
+# texto UTF-8 com acentos, datas ISO, sem cod_tema e com num_retific. Ver docs/fontes.md.
+CAMADA_GPKG = "AREA_IMOVEL"
+FORMATO_DATA_GPKG = "%Y-%m-%d"
+# Colunas que so a fonte nova traz: guardadas no GeoParquet, fora do registro canonico v1.
+COLUNAS_EXTRAS = ["num_retific"]
+# Primeira base da fonte nova. Um intervalo de snapshots que cruza esta data compara fontes com
+# semantica diferente em ind_status, dat_criaca e dat_atuali (docs/historico.md).
+INICIO_FONTE_GPKG = "2026-12-17"
+
 # Codigo IBGE da UF (dois primeiros digitos do municipio).
 COD_IBGE_UF = {"go": "52", "pa": "15", "rs": "43", "ba": "29"}
 
