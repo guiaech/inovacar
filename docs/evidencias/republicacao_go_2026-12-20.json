@@ -1,0 +1,77 @@
+{
+  "data": "2026-12-20",
+  "uf": "go",
+  "antes_sessao_3": {
+    "formato": "prova embutida em cada historico.json",
+    "geracao_api_s": 1407.9,
+    "objetos_api": 490729,
+    "mb_api": 4740.5,
+    "envio_s": 5885.4,
+    "republicacao_mensal": "regravava e reenviava todos os historicos (o checkpoint muda todo mes)"
+  },
+  "depois_sessao_4": {
+    "formato": "historico sem prova; prova sob demanda pelos tiles C2SP",
+    "geracao_em_memoria_s": 147.4,
+    "primeira_publicacao_no_formato_novo": {
+      "geracao_s": 1729.1,
+      "escritos": 490729,
+      "envio_s": 5957.3,
+      "enviados": 494548,
+      "objetos_por_s": 83.0,
+      "mb_enviados": 1420.4,
+      "nota": "troca de formato: todos os objetos da API mudaram"
+    },
+    "sem_mudanca": {
+      "geracao_s": 92.1,
+      "escritos": 0,
+      "envio_s": 24.3,
+      "enviados": 0
+    },
+    "snapshot_novo_simulado": {
+      "uf": "go",
+      "cenario": "API publicada com 2026-05-03; chega 2026-11-01",
+      "manifest_anterior_em_memoria": {
+        "objetos": 477677,
+        "segundos": 116.6
+      },
+      "geracao_incremental": {
+        "arquivos": 490729,
+        "escritos": 41581,
+        "iguais": 449148,
+        "removidos": 0,
+        "bytes": 1357687204,
+        "segundos": 282.1
+      },
+      "mudaram_por_tipo": {
+        "historico": 20785,
+        "imovel": 20792,
+        "indices_e_filtro": 4
+      },
+      "envio_estimado_s": 524,
+      "objetos_a_enviar": 43521,
+      "nota_envio": "estimado pela taxa medida no envio completo (objetos por segundo); 1.940 = dados e tiles do snapshot novo"
+    }
+  },
+  "tamanho_historico_json": {
+    "antes": {
+      "formato": "sessao 3 (prova embutida)",
+      "historicos": 245362,
+      "historico_bytes_medio": 15664,
+      "historico_bytes_mediana": 13864.0,
+      "historico_bytes_total": 3843348552,
+      "features": 245362,
+      "feature_bytes_medio": 3649,
+      "feature_bytes_total": 895267729
+    },
+    "depois": {
+      "formato": "sessao 4 (prova sob demanda pelos tiles)",
+      "historicos": 245362,
+      "historico_bytes_medio": 1818,
+      "historico_bytes_mediana": 1769.0,
+      "historico_bytes_total": 445979596,
+      "features": 245362,
+      "feature_bytes_medio": 3708,
+      "feature_bytes_total": 909812694
+    }
+  }
+}
