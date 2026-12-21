@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import json
 import logging
 from pathlib import Path
 
@@ -65,6 +66,7 @@ PRIORIDADE = [
 ]
 # Tipos que nao se comparam entre fontes com semantica diferente (ver docstring).
 SUPRIMIDOS_NA_TROCA = ("mudanca_ind_status", "mudanca_dat_atuali", "removido_cancelado")
+ARQUIVO_SUPRIMIDOS = "suprimidos.json"
 SEM_DATA_NO_INTERVALO = ("mudanca_ind_status", "mudanca_dat_atuali")
 COLUNAS = [
     "id_registro",
@@ -345,9 +347,15 @@ def main() -> None:
 
     ler = lambda s: gpd.read_parquet(dir_saida(a.uf, s) / "part-0.parquet", columns=COLUNAS)  # noqa: E731
     df = comparar(ler(a.anterior), ler(a.atual), a.anterior, a.atual)
-    print(gravar_eventos(df, dir_eventos(a.uf, a.anterior, a.atual)))
+    destino = dir_eventos(a.uf, a.anterior, a.atual)
+    print(gravar_eventos(df, destino))
     if df.attrs.get("troca_de_fonte"):
         print("troca de fonte, suprimidos:", df.attrs["suprimidos"])
+        (destino / ARQUIVO_SUPRIMIDOS).write_text(
+            json.dumps({"troca_de_fonte": True, "suprimidos": df.attrs["suprimidos"]}) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
 
 
 if __name__ == "__main__":

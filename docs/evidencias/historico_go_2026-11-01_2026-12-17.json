@@ -1,0 +1,286 @@
+{
+  "uf": "go",
+  "snapshot_anterior": "2026-11-01",
+  "snapshot_atual": "2026-12-17",
+  "metodo": {
+    "limiar_area_relativo": 0.01,
+    "piso_area_ha": 0.5,
+    "limiar_iou": 0.98,
+    "perimetro_substituido": "IoU 0",
+    "agrupamento": "id_alteracao = par de registros no intervalo"
+  },
+  "total_eventos": 8359,
+  "total_alteracoes": 5208,
+  "alteracoes_por_tipo_principal": [
+    {
+      "principal": "mudanca_dat_atuali",
+      "alteracoes": 1906,
+      "eventos": 1906
+    },
+    {
+      "principal": "novo",
+      "alteracoes": 1375,
+      "eventos": 1375
+    },
+    {
+      "principal": "mudanca_geometria",
+      "alteracoes": 1149,
+      "eventos": 3151
+    },
+    {
+      "principal": "mudanca_des_condic",
+      "alteracoes": 292,
+      "eventos": 619
+    },
+    {
+      "principal": "mudanca_ind_status",
+      "alteracoes": 279,
+      "eventos": 929
+    },
+    {
+      "principal": "removido",
+      "alteracoes": 109,
+      "eventos": 109
+    },
+    {
+      "principal": "perimetro_substituido",
+      "alteracoes": 66,
+      "eventos": 206
+    },
+    {
+      "principal": "mudanca_area",
+      "alteracoes": 32,
+      "eventos": 64
+    }
+  ],
+  "eventos_por_alteracao": [
+    {
+      "n_eventos": 1,
+      "alteracoes": 3414
+    },
+    {
+      "n_eventos": 2,
+      "alteracoes": 657
+    },
+    {
+      "n_eventos": 3,
+      "alteracoes": 976
+    },
+    {
+      "n_eventos": 4,
+      "alteracoes": 102
+    },
+    {
+      "n_eventos": 5,
+      "alteracoes": 59
+    }
+  ],
+  "imoveis_com_evento": 5197,
+  "por_tipo": [
+    {
+      "tipo_evento": "mudanca_dat_atuali",
+      "escopo": "registro",
+      "n": 3699,
+      "com_data": 3699
+    },
+    {
+      "tipo_evento": "novo",
+      "escopo": "imovel",
+      "n": 1369,
+      "com_data": 1366
+    },
+    {
+      "tipo_evento": "mudanca_geometria",
+      "escopo": "registro",
+      "n": 1319,
+      "com_data": 1316
+    },
+    {
+      "tipo_evento": "mudanca_area",
+      "escopo": "registro",
+      "n": 1074,
+      "com_data": 1073
+    },
+    {
+      "tipo_evento": "mudanca_des_condic",
+      "escopo": "registro",
+      "n": 427,
+      "com_data": 405
+    },
+    {
+      "tipo_evento": "mudanca_ind_status",
+      "escopo": "registro",
+      "n": 290,
+      "com_data": 290
+    },
+    {
+      "tipo_evento": "removido",
+      "escopo": "imovel",
+      "n": 108,
+      "com_data": 0
+    },
+    {
+      "tipo_evento": "perimetro_substituido",
+      "escopo": "registro",
+      "n": 66,
+      "com_data": 66
+    },
+    {
+      "tipo_evento": "novo",
+      "escopo": "registro",
+      "n": 6,
+      "com_data": 5
+    },
+    {
+      "tipo_evento": "removido",
+      "escopo": "registro",
+      "n": 1,
+      "com_data": 0
+    }
+  ],
+  "registros_alterados": [
+    {
+      "alterados": 3724,
+      "retificados": 1421,
+      "mudaram_situacao": 290
+    }
+  ],
+  "transicoes_ind_status": [
+    {
+      "de": "PE",
+      "para": "AT",
+      "n": 277,
+      "com_data": 277,
+      "pct_com_data": 100.0
+    },
+    {
+      "de": "AT",
+      "para": "PE",
+      "n": 13,
+      "com_data": 13,
+      "pct_com_data": 100.0
+    }
+  ],
+  "transicoes_des_condic_top10": [
+    {
+      "de": "Analisado, aguardando atendimento a notificacao",
+      "para": "Aguardando analise",
+      "n": 156
+    },
+    {
+      "de": "Analisado, em conformidade com a Lei n 12.651/2012",
+      "para": "Aguardando analise",
+      "n": 146
+    },
+    {
+      "de": "Aguardando analise",
+      "para": "Aguardando analise, apos revisao ou atendimento da notificacao",
+      "n": 34
+    },
+    {
+      "de": "Cancelado por duplicidade",
+      "para": "Aguardando analise",
+      "n": 22
+    },
+    {
+      "de": "Aguardando analise",
+      "para": "Analisado, aguardando atendimento a notificacao",
+      "n": 22
+    },
+    {
+      "de": "Aguardando analise, apos revisao ou atendimento da notificacao",
+      "para": "Aguardando analise",
+      "n": 20
+    },
+    {
+      "de": "Analisado, aguardando atendimento a notificacao",
+      "para": "Aguardando analise, apos revisao ou atendimento da notificacao",
+      "n": 8
+    },
+    {
+      "de": "Aguardando analise, apos revisao ou atendimento da notificacao",
+      "para": "Analisado, aguardando atendimento a notificacao",
+      "n": 4
+    },
+    {
+      "de": "Analisado, aguardando atendimento a notificacao",
+      "para": "Analisado, aguardando regularizacao ambiental (Lei n 12.651/2012)",
+      "n": 3
+    },
+    {
+      "de": "Analisado, aguardando regularizacao ambiental (Lei n 12.651/2012)",
+      "para": "Aguardando analise",
+      "n": 2
+    }
+  ],
+  "municipios_top10": [
+    {
+      "municipio": "Rio Verde",
+      "eventos": 164,
+      "imoveis": 214
+    },
+    {
+      "municipio": "Jatai",
+      "eventos": 96,
+      "imoveis": 138
+    },
+    {
+      "municipio": "Piracanjuba",
+      "eventos": 81,
+      "imoveis": 79
+    },
+    {
+      "municipio": "Niquelandia",
+      "eventos": 73,
+      "imoveis": 110
+    },
+    {
+      "municipio": "Morrinhos",
+      "eventos": 72,
+      "imoveis": 57
+    },
+    {
+      "municipio": "Cavalcante",
+      "eventos": 71,
+      "imoveis": 78
+    },
+    {
+      "municipio": "Itapuranga",
+      "eventos": 67,
+      "imoveis": 63
+    },
+    {
+      "municipio": "Formosa",
+      "eventos": 67,
+      "imoveis": 80
+    },
+    {
+      "municipio": "Monte Alegre de Goias",
+      "eventos": 66,
+      "imoveis": 65
+    },
+    {
+      "municipio": "Luziania",
+      "eventos": 65,
+      "imoveis": 61
+    }
+  ],
+  "geometria_iou_abaixo_0_5": 286,
+  "novos_com_dat_criaca_anterior_ao_intervalo": 0,
+  "eventos_por_mes_provavel": [
+    {
+      "mes": "2026-11",
+      "n": 4989
+    },
+    {
+      "mes": "2026-12",
+      "n": 3231
+    }
+  ],
+  "troca_de_fonte": true,
+  "suprimidos": {
+    "mudanca_ind_status": 22480,
+    "mudanca_dat_atuali": 154158,
+    "removido_cancelado": 4148
+  }
+}

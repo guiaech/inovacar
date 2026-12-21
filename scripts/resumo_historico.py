@@ -135,9 +135,16 @@ def main() -> None:
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     r = resumir(a.uf, a.anterior, a.atual)
+    from car_aberto.historico.diff import ARQUIVO_SUPRIMIDOS, dir_eventos
+
+    sup = dir_eventos(a.uf, a.anterior, a.atual) / ARQUIVO_SUPRIMIDOS
+    if sup.exists():
+        r.update(json.loads(sup.read_text(encoding="utf-8")))
     saida = config.RAIZ / "docs" / "evidencias" / f"historico_{a.uf}_{a.anterior}_{a.atual}.json"
     saida.parent.mkdir(parents=True, exist_ok=True)
-    saida.write_text(json.dumps(r, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    saida.write_text(
+        json.dumps(r, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
     for k, v in r.items():
         print(f"\n### {k}\n")
         print(tabela(v) if isinstance(v, list) else v)
