@@ -37,8 +37,8 @@ nos 241.435 códigos únicos presentes nas duas bases):
 | `nom_tema` | `Area do Imovel` | `Área do imóvel` | Vira `Area do imovel` (só a caixa difere do antigo) |
 | Datas | `dd/mm/aaaa` | `aaaa-mm-dd` | Lidas no formato de cada fonte |
 | `dat_criaca` | Data da inscrição | "Data em que o arquivo .car foi submetido": muda a cada retificação | Mantida como vem. Igual em 59,5% dos imóveis; nos outros, costuma ser a `dat_atuali` antiga |
-| `dat_atuali` | Data da última atualização | "Data da última atualização realizada no cadastro" com outra regra: mais nova em 143.698 imóveis (mediana de 126 dias), nula em 13.897 | Mantida como vem. Não gera evento no intervalo da troca |
-| `ind_status` | AT 218.109, PE 23.931, CA 4.170, SU 1 | AT 241.934, PE 1.394, SU 1, sem CA | 22.630 PE viraram AT; cancelados não são publicados. Não gera evento no intervalo da troca |
+| `dat_atuali` | Data da última atualização | "Data da última atualização realizada no cadastro" com outra regra: mais nova em 143.698 imóveis (mediana de 126 dias), nula em 13.897 | Mantida como vem. No intervalo da troca, só gera evento se a data nova cair no intervalo |
+| `ind_status` | AT 218.109, PE 23.931, CA 4.170, SU 1 | AT 241.934, PE 1.394, SU 1, sem CA | 22.630 PE viraram AT (só 276 com `dat_atuali` nova no intervalo); cancelados não são publicados. No intervalo da troca, mudança de status só gera evento com data no intervalo, e cancelado que some não gera |
 | `des_condic` | 12 valores, 5 de cancelamento | 7 valores, sem cancelamento | Comparável depois de tirar acentos |
 | `num_retific` | Não existe | Número de retificações do imóvel | Guardada no GeoParquet como coluna extra, fora do registro canônico v1 do log |
 | Linhas | 246.211 | 243.329 | 3.425 códigos só em novembro (3.311 cancelados) e 1.828 só em dezembro (1.383 criados em nov ou dez/2026) |

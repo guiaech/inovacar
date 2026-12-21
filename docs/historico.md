@@ -1,4 +1,4 @@
-# Histórico do cadastro | GO, 2026-05-03 a 2026-11-01
+# Histórico do cadastro | GO, 2026-05-03 a 2026-12-17
 
 Primeiro diff real entre duas versões da camada pública AREA_IMOVEL de Goiás.
 Código: [car_aberto/historico/diff.py](../car_aberto/historico/diff.py). Números: `scripts/resumo_historico.py`,
@@ -8,6 +8,7 @@ resultado bruto em [evidencias/historico_go_2026-05-03_2026-11-01.json](evidenci
 |---|---:|---|
 | 2026-05-03 | 239.600 | data de disponibilização desconhecida; 2026-05-03 é a data interna dos arquivos; baixado em 2026-05-31 |
 | 2026-11-01 | 246.211 | data de disponibilização no Sicar; baixado em 2026-11-20 |
+| 2026-12-17 | 243.329 | base da consulta nova (`consulta.car.gov.br`, GPKG); baixado em 2026-12-20 ([fontes.md](fontes.md), seção 1.1) |
 
 Ambos com manifest e SHA-256 em `data/raw/go/{data}/manifest.json`.
 
@@ -185,8 +186,73 @@ Com um único intervalo não dá para saber a ordem das duas mudanças; snapshot
   inscritos; um deles é o código TO-1702000 presente na base de GO.
 - O snapshot de maio não tem data de disponibilização confirmada. Os próximos (01/12, 01/01) terão, e permitirão diffs mensais.
 
+## Segundo intervalo: 2026-11-01 a 2026-12-17, com troca de fonte
+
+Resultado bruto em [evidencias/historico_go_2026-11-01_2026-12-17.json](evidencias/historico_go_2026-11-01_2026-12-17.json).
+
+A base de 2026-12-17 vem da consulta nova, em GPKG. Formato, acentos, datas ISO e rótulo de CRS são tratados na
+ingestão ([fontes.md](fontes.md), seção 1.1). Depois disso, 216.032 dos 243.329 registros de dezembro têm o mesmo
+`id_registro` de novembro: mesmo código, situação, condição, área declarada e geometria canônica.
+
+O que não dá para tratar como alteração do cadastro:
+
+- `dat_atuali` mudou em 157.599 imóveis presentes nas duas bases. Em 140.037 a data nova é anterior a 2026-11-01,
+  o que não pode ser atualização feita no intervalo, e em 13.897 ela ficou nula. Só 3.665 têm data nova dentro do
+  intervalo.
+- 22.630 imóveis passaram de PE para AT, mas só 276 deles têm `dat_atuali` nova no intervalo. Em 17.811 a
+  `dat_atuali` nova é de 2021. Em PA, a mesma fonte nova ainda publica 171.255 imóveis PE, então a fonte publica
+  PE: o que mudou em GO não se explica só pelo formato, e também não tem data que mostre quando aconteceu.
+- A fonte nova não publica cancelados: nenhum CA em GO nem em PA. Os 3.311 cancelados de novembro somem.
+
+Regra adotada no intervalo que cruza a troca (`car_aberto/historico/diff.py`):
+
+- `mudanca_ind_status` e `mudanca_dat_atuali` só entram se a `dat_atuali` nova cair dentro do intervalo;
+- `removido` de registro cancelado não entra;
+- o resto segue a regra de sempre: novo, removido não cancelado, `des_condic`, área, geometria e perímetro
+  substituído.
+
+| Item | Contagem |
+|---|---:|
+| Eventos | 8.359 |
+| Alterações (agrupadas por registro) | 5.208 |
+| Imóveis com evento | 5.197 |
+| `mudanca_dat_atuali` | 3.699 |
+| `novo` | 1.375 |
+| `mudanca_geometria` | 1.319 |
+| `mudanca_area` | 1.074 |
+| `mudanca_des_condic` | 427 |
+| `mudanca_ind_status` (277 PE→AT, 13 AT→PE, todas com data no intervalo) | 290 |
+| `removido` (106 AT, 3 PE) | 109 |
+| `perimetro_substituido` | 66 |
+| Suprimidos: `mudanca_ind_status` sem data no intervalo | 22.480 |
+| Suprimidos: `mudanca_dat_atuali` retroativa ou nula | 154.158 |
+| Suprimidos: `removido` de cancelado | 4.148 |
+
+Sem a regra, o intervalo teria cerca de 189 mil eventos, quase todos efeito da troca de fonte.
+A API marca as alterações desse intervalo com `troca_de_fonte: true`, e o histórico do imóvel que mudou de versão na
+troca traz `aviso_fonte`. O filtro de mudança de situação traz o mesmo aviso.
+
+Nos dois intervalos, a regra de sempre foi reaplicada depois da migração do `id_registro` (abaixo), e as
+contagens de 2026-05-03 a 2026-11-01 ficaram idênticas: 34.357 eventos, os mesmos por tipo.
+
+### Migração do id_registro dos snapshots antigos
+
+Os GeoParquet de maio e novembro foram gerados antes do registro canônico v1, com outro `id_registro`.
+Sem migrar, nenhum registro de dezembro casaria com novembro.
+`scripts/migrar_id_registro.py` troca só essa coluna e mantém a geometria original.
+Os índices H3 e por código recebem o mesmo mapa. A raiz recalculada de cada snapshot migrado é igual à raiz
+publicada no log.
+
+Reingerir do zero não serviria: canonizar de novo uma geometria que já é canônica muda 58 das 246.211 geometrias de
+novembro. Por isso a geometria original fica no arquivo, e a folha publicada continua verificável.
+
 ## Limitações conhecidas do método
 
 - O piso de área (0,5 ha) é fixo. O IoU de 0,98 continua sem piso e pesa mais em imóvel pequeno.
 - Registros com `dat_atuali` exatamente igual à data inicial (6) ficam sem data provável.
 - O sufixo ordinal de `id_registro` (só em linhas idênticas) depende da ordem das linhas no arquivo.
+- A canonização da geometria não é idempotente em cerca de 0,02% dos casos (58 de 246.211 em GO 2026-11-01).
+  Não afeta a verificação, porque a folha e o verificador partem da mesma geometria gravada.
+  Corrigir isso muda o registro canônico e exige uma versão nova do esquema.
+- A regra da troca de fonte usa a data da troca, fixada em configuração (`INICIO_FONTE_GPKG`). Uma nova mudança de
+  fonte exige registrar a data dela.
