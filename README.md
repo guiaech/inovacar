@@ -37,7 +37,7 @@ uv run car-aberto verificar prova.json --chave docs/chave_publica.txt
 ## Demonstração pública
 
 URL: https://pub-4dc939f1795c41eaad2fc044706f9c63.r2.dev
-Hoje tem GO, snapshots de 2026-05-03 e 2026-11-01. Tudo são arquivos estáticos num bucket R2: não há servidor nem banco, e o Sicar não é consultado.
+Hoje tem GO, snapshots de 2026-05-03, 2026-11-01 e 2026-12-17. O último já vem da consulta nova do Sicar, em GPKG ([docs/fontes.md](docs/fontes.md), seção 1.1). Tudo são arquivos estáticos num bucket R2: não há servidor nem banco, e o Sicar não é consultado.
 
 | Caminho | Conteúdo |
 |---|---|
@@ -52,7 +52,8 @@ Hoje tem GO, snapshots de 2026-05-03 e 2026-11-01. Tudo são arquivos estáticos
 O filtro de mudança de situação é o exemplo do próprio briefing: "imóveis que mudaram de situação no último mês".
 Ele lista os imóveis com mudança de `ind_status` ou `des_condic` entre os dois últimos snapshots.
 Com a republicação mensal do Sicar, esses snapshots distam um mês.
-No piloto distam 182 dias e o arquivo informa o intervalo real: são 3.326 imóveis de GO.
+No piloto, os dois últimos distam 46 dias (2026-11-01 a 2026-12-17) e o arquivo informa o intervalo real: são 582 imóveis de GO.
+Como esse intervalo cruza a troca de fonte, o arquivo traz `aviso_fonte`: mudança de `ind_status` só entra com `dat_atuali` nova no intervalo ([docs/historico.md](docs/historico.md)).
 
 ```bash
 U=https://pub-4dc939f1795c41eaad2fc044706f9c63.r2.dev
