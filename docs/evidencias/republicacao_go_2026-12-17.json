@@ -1,0 +1,84 @@
+{
+  "descricao": "Republicacao real de GO com o snapshot 2026-12-17 (consulta nova, GPKG): ingestao, registro no log com carimbo, API e envio incrementais contra o manifest remoto.",
+  "data": "2026-12-21",
+  "snapshot_novo": "2026-12-17",
+  "tempos_s": {
+    "ingestao_geoparquet": 156,
+    "indice_h3": 26,
+    "indice_codigo": 3,
+    "diff_2026-11-01_2026-12-17": 50,
+    "publicar_no_log_com_carimbo": 102,
+    "migracao_id_registro_2_snapshots_antigos": 442,
+    "geracao_api": 500.3,
+    "envio": 5728.6
+  },
+  "geracao_api": {
+    "arquivos": 493457,
+    "escritos": 493456,
+    "iguais": 1,
+    "removidos": 0,
+    "bytes": 1194040514,
+    "comparado_com": "manifest remoto",
+    "segundos": 500.3
+  },
+  "envio": {
+    "estado_anterior": "manifest remoto",
+    "objetos": 499216,
+    "enviados": 495388,
+    "pulados": 3828,
+    "removidos": 0,
+    "mb_enviados": 1723.9,
+    "segundos": 5728.6
+  },
+  "envio_objetos_por_segundo": 86.5,
+  "por_que_regravou_quase_tudo": [
+    "migracao do id_registro de 2026-05-03 e 2026-11-01 para o registro canonico v1 (scripts/migrar_id_registro.py): o id aparece em toda ficha e todo historico, e os GeoParquet e indices desses snapshots mudaram",
+    "troca de fonte: a ficha de quase todo imovel muda (num_retific novo, nom_tema, dat_criaca e dat_atuali com outra regra)"
+  ],
+  "mes_tipico": "nao medido com esta republicacao. A premissa de custo continua a simulacao de 2026-05-03 para 2026-11-01 (republicacao_go_2026-12-20.json): 41.581 objetos da API regravados de 490.729",
+  "log": {
+    "checkpoint": 3,
+    "carimbo": "log/checkpoints/3.tsr, FreeTSA, 2026-12-21T02:55:13.424Z",
+    "raiz_snapshot": "514974a4d84f85c5678615cc62a783b12b4cba6595b1e0062a7268f60797d986",
+    "folhas": 243329
+  },
+  "raizes_antigas_conferidas_apos_migracao": {
+    "2026-05-03": true,
+    "2026-11-01": true
+  },
+  "verificacao_na_url_real": {
+    "cod_imovel": "GO-5200134-10BEEA42286B4D099BDCB908ECC146C4",
+    "resultado": "presenca nos tres snapshots contra o checkpoint 3, carimbo OK; codigo inexistente com ausencia nos tres",
+    "requisicoes_tiles": {
+      "2026-05-03": 8,
+      "2026-11-01": 15,
+      "2026-12-17": 8
+    },
+    "bytes_tiles": {
+      "2026-05-03": 59349,
+      "2026-11-01": 279776,
+      "2026-12-17": 84800
+    },
+    "nota": "2026-11-01 sem dica de indice (a versao vem de maio): busca binaria nos tiles"
+  },
+  "bucket_depois": {
+    "objetos": 499217,
+    "mb": 1812.2,
+    "api": {
+      "objetos": 493457,
+      "mb": 1194.0
+    },
+    "dados": {
+      "objetos": 12,
+      "mb": 485.7
+    },
+    "tiles": {
+      "objetos": 5719,
+      "mb": 94.9
+    },
+    "log_e_outros": {
+      "objetos": 29,
+      "mb": 37.6
+    }
+  }
+}
