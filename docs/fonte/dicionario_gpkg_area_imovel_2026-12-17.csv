@@ -1,0 +1,14 @@
+name_column,type_column,description,character_set,srid,created_date
+cod_imovel,string,Número de inscrição no Cadastro Ambiental Rural (CAR).,utf-8,4674,2026-12-17 02:26:02
+cod_estado,string,Unidade da Federação em que se localiza o cadastro,utf-8,4674,2026-12-17 02:26:02
+municipio,string,Município em que se localiza o cadastro,utf-8,4674,2026-12-17 02:26:02
+dat_criaca,string,Data em que o arquivo .car foi submetido no sistema,utf-8,4674,2026-12-17 02:26:02
+dat_atuali,string,Data da última atualização realizada no cadastro do imóvel,utf-8,4674,2026-12-17 02:26:02
+num_retific,integer,Quantidade de retificação realizadas para este imóvel,utf-8,4674,2026-12-17 02:26:02
+mod_fiscal,double,Número de módulos fiscais do imóvel rural,utf-8,4674,2026-12-17 02:26:02
+nom_tema,string,Nome do tema que compõe o cadastro,utf-8,4674,2026-12-17 02:26:02
+ind_tipo,string,"Tipo do imóvel rural: IRU (Imóvel Rural), AST (Assentamento), PCT (Território Tradicional)",utf-8,4674,2026-12-17 02:26:02
+des_condic,string,Condição do cadastro no fluxo de análise pelo órgão competente,utf-8,4674,2026-12-17 02:26:02
+ind_status,string,"Situação do cadastro no CAR: AT (Ativo), PE (Pendente), SU (Suspenso), CA (Cancelado)",utf-8,4674,2026-12-17 02:26:02
+num_area,double,"Área bruta do imóvel rural ou do tema que compõe o cadastro, em hectares",utf-8,4674,2026-12-17 02:26:02
+the_geom,multipolygon,Geometria declarada do imóvel,utf-8,4674,2026-12-17 02:26:02
