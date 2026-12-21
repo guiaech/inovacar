@@ -3,24 +3,24 @@
 O CAR Aberto foi desenhado para começar sem depender do governo e terminar como o jeito oficial de publicar a base.
 Cada fase funciona sozinha e pode ser revertida sem perda para quem usa o Sicar hoje.
 
-Os custos vêm de [custos.md](custos.md): preços do Cloudflare R2 de 2026-12-20 aplicados ao que foi medido no piloto GO,
-extrapolado com premissas explícitas para alguns estados e para o país.
+Os custos vêm de [custos.md](custos.md): preços do Cloudflare R2 de 2026-12-20 aplicados ao que foi medido em GO (publicado)
+e em PA (só local), extrapolado com premissas explícitas para alguns estados e para o país.
 
 | Cenário | Imóveis | Custo mensal do bucket (ano 1) |
 |---|---:|---:|
-| Piloto GO | 246 mil | US$ 0,00 (dentro da franquia; US$ 0,56 sem ela) |
+| Piloto GO | 246 mil | US$ 0,00 (dentro da franquia; US$ 0,54 sem ela) |
 | Adoção com alguns estados | 1,5 milhão | cerca de US$ 2 |
 | Nacional | 8 milhões | cerca de US$ 27 |
 
 ## Fase 0: espelho independente com prova de observação (protótipo atual)
 
-- O que é: o CAR Aberto baixa a base de downloads por UF, publica GeoParquet, guarda o histórico e registra cada snapshot
+- O que é: o CAR Aberto baixa a base pública por UF (desde 2026-12-17, o GPKG da consulta nova do Sicar), publica GeoParquet, guarda o histórico e registra cada snapshot
   no log assinado com a chave do projeto.
 - O que exige do governo: nada. Usa só a consulta pública, com download manual e sem contornar captcha.
 - Critério de sucesso: GO publicado com pelo menos dois snapshots no log; qualquer pessoa verifica offline uma prova de
   presença, uma de ausência e a consistência do log usando só `docs/chave_publica.txt`.
-- Custo medido: US$ 0,00 por mês, porque cabe na franquia do R2. GO publicado ocupa 1,60 GB e 494.567 objetos.
-  Cada snapshot novo acrescenta cerca de 0,26 GB e regrava cerca de 43,5 mil objetos ([custos.md](custos.md)).
+- Custo medido: US$ 0,00 por mês, porque cabe na franquia do R2. GO publicado, com três snapshots, ocupa 1,81 GB e 499.217 objetos.
+  Num mês típico, cada snapshot novo acrescenta cerca de 0,2 GB e regrava cerca de 43,5 mil objetos ([custos.md](custos.md)).
 - Como reverter: apagar o bucket. Nada no Sicar muda.
 - Limite: a prova atesta o que o CAR Aberto observou, não o que o SFB publicou ([limites.md](limites.md)).
 
