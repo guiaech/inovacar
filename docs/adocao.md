@@ -10,7 +10,7 @@ extrapolado com premissas explícitas para alguns estados e para o país.
 |---|---:|---:|
 | Piloto GO | 246 mil | US$ 0,00 (dentro da franquia; US$ 0,56 sem ela) |
 | Adoção com alguns estados | 1,5 milhão | cerca de US$ 2 |
-| Nacional | 8 milhões | cerca de US$ 28 |
+| Nacional | 8 milhões | cerca de US$ 27 |
 
 ## Fase 0: espelho independente com prova de observação (protótipo atual)
 
@@ -19,7 +19,7 @@ extrapolado com premissas explícitas para alguns estados e para o país.
 - O que exige do governo: nada. Usa só a consulta pública, com download manual e sem contornar captcha.
 - Critério de sucesso: GO publicado com pelo menos dois snapshots no log; qualquer pessoa verifica offline uma prova de
   presença, uma de ausência e a consistência do log usando só `docs/chave_publica.txt`.
-- Custo medido: US$ 0,00 por mês, porque cabe na franquia do R2. GO publicado ocupa 1,79 GB e 494.565 objetos.
+- Custo medido: US$ 0,00 por mês, porque cabe na franquia do R2. GO publicado ocupa 1,60 GB e 494.567 objetos.
   Cada snapshot novo acrescenta cerca de 0,26 GB e regrava cerca de 43,5 mil objetos ([custos.md](custos.md)).
 - Como reverter: apagar o bucket. Nada no Sicar muda.
 - Limite: a prova atesta o que o CAR Aberto observou, não o que o SFB publicou ([limites.md](limites.md)).
@@ -34,7 +34,7 @@ extrapolado com premissas explícitas para alguns estados e para o país.
   o mesmo arquivo, e o log consistente entre os meses.
 - Custo estimado:
   - Horas de equipe para implantar.
-  - Bucket: cerca de US$ 2 por mês com alguns estados e cerca de US$ 28 por mês com o país inteiro ([custos.md](custos.md)).
+  - Bucket: cerca de US$ 2 por mês com alguns estados e cerca de US$ 27 por mês com o país inteiro ([custos.md](custos.md)).
   - Execução: em GO, a API inteira é gerada em 147 s em memória numa máquina comum, e só o que mudou é gravado e enviado.
 - Como reverter: parar o agendamento. O log já publicado continua verificável; a base de downloads continua como está.
 
