@@ -1,0 +1,84 @@
+{
+  "descricao": "Fatores de escala medidos com a mesma fonte (consulta.car.gov.br, GPKG, base de 2026-12-17) em GO e PA. PA so local: nao foi ao R2 nem ao log.",
+  "data": "2026-12-21",
+  "por_uf": {
+    "go": {
+      "imoveis": 243329,
+      "codigos_na_api": 246726,
+      "geoparquet_mb": 119.0,
+      "indice_h3_mb": 9.0,
+      "indice_codigo_mb": 15.3,
+      "dados_por_snapshot_mb": 143.4,
+      "dados_bytes_por_imovel": 589,
+      "geoparquet_bytes_por_imovel": 489,
+      "api_objetos": 493457,
+      "api_mb": 1194.0,
+      "api_bytes_por_codigo": 4840,
+      "api_snapshots": 3,
+      "geracao_api_s": 500.3,
+      "ingestao_s": {
+        "geoparquet": 156,
+        "h3": 26,
+        "codigo": 3
+      },
+      "vertices_por_imovel": {
+        "media": 49.5,
+        "mediana": 22
+      },
+      "ind_status": {
+        "AT": 241934,
+        "PE": 1394,
+        "SU": 1
+      },
+      "geometrias_invalidas_corrigidas": 48,
+      "geometrias_que_somem_na_grade": 1,
+      "divergencia_area_mediana_pct": 0.045
+    },
+    "pa": {
+      "imoveis": 346704,
+      "codigos_na_api": 346703,
+      "geoparquet_mb": 88.4,
+      "indice_h3_mb": 12.8,
+      "indice_codigo_mb": 22.0,
+      "dados_por_snapshot_mb": 123.2,
+      "dados_bytes_por_imovel": 355,
+      "geoparquet_bytes_por_imovel": 255,
+      "api_objetos": 693411,
+      "api_mb": 1350.5,
+      "api_bytes_por_codigo": 3895,
+      "api_snapshots": 1,
+      "geracao_api_s": 1037.3,
+      "ingestao_s": {
+        "geoparquet": 114,
+        "h3": 31,
+        "codigo": 3
+      },
+      "vertices_por_imovel": {
+        "media": 18.4,
+        "mediana": 8
+      },
+      "ind_status": {
+        "PE": 171255,
+        "AT": 155236,
+        "SU": 20213
+      },
+      "geometrias_invalidas_corrigidas": 12,
+      "geometrias_que_somem_na_grade": 11,
+      "divergencia_area_mediana_pct": 0.058,
+      "ficha_media_b": 2200,
+      "historico_medio_b": 1695,
+      "nota_api": "um snapshot so, sem alteracoes e sem dica de indice no log: historico um pouco menor que o de uma UF com serie"
+    }
+  },
+  "log_por_snapshot_go": {
+    "bytes": 44182818,
+    "arquivos": 1909,
+    "folhas": 243329,
+    "bytes_por_imovel": 182
+  },
+  "media_ponderada_go_pa": {
+    "dados_bytes_por_imovel_por_snapshot": 452,
+    "api_bytes_por_codigo": 4288,
+    "api_objetos_por_codigo": 2
+  }
+}
