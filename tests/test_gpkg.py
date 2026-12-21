@@ -89,3 +89,18 @@ def test_gpkg_e_shp_juntos_e_ambiguo(tmp_path):
     (d / "GO_AREA_IMOVEL.gpkg").write_bytes(b"")
     with pytest.raises(FileNotFoundError):
         localizar_fonte(d)
+
+
+def test_hilbert_com_geometria_nula_vai_para_o_fim():
+    from shapely.geometry import box
+
+    from car_aberto.ingestao.para_geoparquet import ordenar_hilbert
+
+    g = gpd.GeoDataFrame(
+        {"id": ["nula", "b", "a"]},
+        geometry=[None, box(10, 10, 11, 11), box(0, 0, 1, 1)],
+        crs=4674,
+    )
+    out = ordenar_hilbert(g)
+    assert out["id"].iloc[-1] == "nula"
+    assert set(out["id"].iloc[:2]) == {"a", "b"}

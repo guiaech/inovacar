@@ -30,8 +30,15 @@ def dir_saida(uf: str, snapshot: str, base: Path | None = None) -> Path:
 
 
 def ordenar_hilbert(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    dist = gdf.geometry.hilbert_distance(total_bounds=gdf.total_bounds, level=16)
-    return gdf.iloc[np.argsort(dist.to_numpy(), kind="stable")].reset_index(drop=True)
+    """Ordena pela curva de Hilbert. Linhas sem geometria (poligono degenerado que some na grade
+    canonica, como os de num_area 0 da base de 2026-12-17) vao para o fim, na ordem original."""
+    g = gdf.geometry
+    ok = ~(g.isna() | g.is_empty).to_numpy()
+    dist = np.full(len(gdf), np.iinfo(np.int64).max, dtype=np.int64)
+    if ok.any():
+        h = g[ok].hilbert_distance(total_bounds=g[ok].total_bounds, level=16)
+        dist[ok] = h.to_numpy()
+    return gdf.iloc[np.argsort(dist, kind="stable")].reset_index(drop=True)
 
 
 def gravar(gdf: gpd.GeoDataFrame, destino: Path) -> Path:
