@@ -91,9 +91,15 @@ Medido em 2026-12-20, nas mesmas 20 consultas típicas: mediana de 4,0 MB lidos 
 e p50 de 3,1 s a frio e 0,49 s quente. O GET na API estática leva 250 ms
 ([docs/metricas.md](docs/metricas.md), seção 6).
 Custo do piloto: US$ 0 por mês dentro da franquia do R2.
-A estimativa é de cerca de US$ 2 por mês com alguns estados e cerca de US$ 28 por mês em escala nacional
+A estimativa é de cerca de US$ 2 por mês com alguns estados e cerca de US$ 27 por mês em escala nacional
 ([docs/custos.md](docs/custos.md)).
-O endereço `r2.dev` é de desenvolvimento. Em produção, o bucket fica atrás de um domínio próprio com cache.
+A demonstração usa o endereço `r2.dev` do bucket, que a Cloudflare oferece só para desenvolvimento e limita por taxa
+de requisições. A operação nacional usaria um domínio próprio ligado ao bucket, com o cache da Cloudflare na frente.
+Não há mudança de código: basta trocar a variável `R2_PUBLIC_URL` e rodar `car-aberto api` e `car-aberto enviar`
+uma vez, porque os links dos documentos da API levam a URL base e todos eles são regravados nessa troca.
+Por esse limite, o teste de carga nacional (100 req/s) não foi feito contra o `r2.dev`.
+A evidência de carga atual é o k6 leve com 20 usuários virtuais
+([docs/evidencias/k6_go_2026-12-20.json](docs/evidencias/k6_go_2026-12-20.json)).
 
 Publicar (credenciais do R2 no `.env`, nunca versionado):
 
