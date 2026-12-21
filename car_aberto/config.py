@@ -32,6 +32,10 @@ CRS_AREA = (
 # Mudar a grade muda todos os id_versao e raizes: exige nova versao do esquema canonico.
 GRADE_PRECISAO = 1e-7
 
+# Casas decimais do GeoJSON servido nas fichas da API (6 casas, cerca de 11 cm). So exibicao:
+# o GeoParquet e o id_versao das folhas do log continuam na grade canonica acima.
+CASAS_GEOJSON = 6
+
 # Encoding padrao quando o shapefile nao traz .cpg.
 ENCODING_PADRAO = "latin1"
 

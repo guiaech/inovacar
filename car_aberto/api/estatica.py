@@ -33,6 +33,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -118,6 +119,33 @@ def _json(obj) -> bytes:
 
 
 MARCA_GEO = "\u0000geometria:"
+
+
+def geojson_arredondado(geoms, casas: int | None = None) -> list[str | None]:
+    """GeoJSON (texto) de cada geometria com coordenadas em `casas` decimais (padrao 6).
+
+    So para exibicao: o GeoParquet e as folhas do log usam a geometria original. A grade e
+    aplicada pelo GEOS no modo que preserva validade; se um poligono colapsar (some), cai no
+    arredondamento ponto a ponto. Residuos de ponto flutuante do escritor GeoJSON
+    (-52.371142999999996) sao reescritos com `casas` decimais."""
+    casas = config.CASAS_GEOJSON if casas is None else casas
+    grade = 10.0**-casas
+    g = np.asarray(geoms, dtype=object)
+    r = shapely.set_precision(g, grade)
+    sumiu = shapely.is_empty(r) & ~shapely.is_empty(g) & ~shapely.is_missing(g)
+    if sumiu.any():
+        r[sumiu] = shapely.set_precision(g[sumiu], grade, mode="pointwise")
+    longo = re.compile(rf"-?\d+\.\d{{{casas + 1},}}")
+    out = []
+    for txt in shapely.to_geojson(r):
+        if txt is None:
+            out.append(None)
+            continue
+        txt = str(txt)
+        out.append(
+            longo.sub(lambda m: f"{float(m.group()):.{casas}f}".rstrip("0").rstrip("."), txt)
+        )
+    return out
 
 
 def _json_geo(obj, geometrias: list[str | None]) -> bytes:
@@ -315,11 +343,11 @@ class Gerador:
             if s == self.atual:
                 bbox = [round(float(x), 7) for x in shapely.total_bounds(g)]
                 n_atual = t.num_rows
-            gj = shapely.to_geojson(g)
+            gj = geojson_arredondado(g)
             for reg, txt in zip(t.drop_columns(["geometry"]).to_pylist(), gj, strict=True):
                 cod = str(reg["cod_imovel"])
                 linhas[cod].append(reg)
-                geoms[cod].append(None if txt is None else str(txt))
+                geoms[cod].append(txt)
         return linhas, geoms, bbox, n_atual
 
     def feature(self, linha: dict, geometria: str | dict | None) -> dict:

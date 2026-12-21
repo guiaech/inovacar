@@ -5,6 +5,7 @@ import shutil
 
 import geopandas as gpd
 import pytest
+import shapely
 
 from car_aberto import cli
 from car_aberto.api.estatica import (
@@ -12,6 +13,7 @@ from car_aberto.api.estatica import (
     Gerador,
     chave_codigo,
     codigo_da_chave,
+    geojson_arredondado,
     ler_manifest_local,
     snapshots_disponiveis,
 )
@@ -114,6 +116,51 @@ def test_um_arquivo_por_imovel_com_feature_atual(lago):
     assert doc["coordRefSys"] == CRS_URI
     assert doc["presente_no_ultimo_snapshot"] is True
     assert "nao substitui" in doc["metadados"]["aviso"]
+
+
+def _casas(x: float) -> int:
+    t = repr(x)
+    return len(t.split(".")[1]) if "." in t else 0
+
+
+def _coords(obj):
+    if isinstance(obj, (int, float)):
+        yield obj
+    else:
+        for o in obj:
+            yield from _coords(o)
+
+
+def test_geojson_da_ficha_com_seis_casas(lago):
+    for k, doc in lago["docs"].items():
+        if not k.startswith("imoveis/") or k.endswith("historico.json"):
+            continue
+        feats = doc["features"] if doc["type"] == "FeatureCollection" else [doc]
+        for f in feats:
+            assert max(_casas(c) for c in _coords(f["geometry"]["coordinates"])) <= 6
+
+
+def test_geojson_arredondado_valido_e_sem_residuo():
+    g = shapely.MultiPolygon(
+        [
+            shapely.Polygon(
+                [(-52.3711429999, -18.7674550001), (-52.3, -18.7674550001), (-52.3, -18.7)]
+            )
+        ]
+    )
+    txt = geojson_arredondado([g, None])
+    assert txt[1] is None
+    gj = json.loads(txt[0])
+    assert gj["type"] == "MultiPolygon"
+    assert max(_casas(c) for c in _coords(gj["coordinates"])) <= 6
+    assert -52.371143 in list(_coords(gj["coordinates"]))
+    assert shapely.from_geojson(txt[0]).is_valid
+
+
+def test_geojson_poligono_que_colapsa_nao_some():
+    fino = shapely.MultiPolygon([shapely.Polygon([(0, 0), (1e-7, 0), (1e-7, 1e-7), (0, 1e-7)])])
+    gj = json.loads(geojson_arredondado([fino])[0])
+    assert gj["coordinates"], "poligono abaixo da grade deve cair no arredondamento ponto a ponto"
 
 
 def test_saida_deterministica(lago):
