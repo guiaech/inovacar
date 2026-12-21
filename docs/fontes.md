@@ -57,6 +57,12 @@ integrados ao Conecta. O CAR Aberto as complementa e não concorre com elas.
 | Geoserviços da nova plataforma | **Pendente.** Não verificável sem login; conferir manualmente se os arquivos indicam data de referência |
 | GeoServer anônimo | Não se aplica: sem camadas públicas |
 
+### Registro das conferências do snapshot mensal de GO
+
+| Data da conferência | Resultado |
+|---|---|
+| 2026-12-20 | Snapshot de dezembro **não obtido**. `consultapublica.car.gov.br` não resolveu no DNS (nem no resolvedor local nem no 8.8.8.8), então a página da base de downloads não abriu por cliente automatizado. A nova plataforma `consulta.car.gov.br` respondeu 200, com o mesmo código de página de 2026-11-20, e o download segue atrás de login gov.br e reCAPTCHA. Nenhuma data de disponibilização foi lida. Os dados públicos continuam com os snapshots 2026-05-03 e 2026-11-01. Próximo passo: conferir no navegador e baixar manualmente, sem automatizar o captcha. |
+
 ## Pendências (conferência manual com login gov.br)
 
 1. Abrir `/geoservices` logado e anotar: temas disponíveis, se o recorte por município inclui AREA_IMOVEL, tamanho de um
