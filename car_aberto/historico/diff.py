@@ -18,6 +18,12 @@ perimetro_substituido (IoU 0: o perimetro novo nao toca o antigo) e mudanca_dat_
 Cada evento leva id_alteracao, o mesmo para todos os eventos de um par de registros num
 intervalo (uma retificacao que muda area, geometria e data e uma alteracao com tres eventos).
 agrupar() devolve uma linha por alteracao.
+
+Troca de fonte: a base de 2026-12-17 em diante vem da consulta nova (GPKG), em que ind_status,
+dat_criaca e dat_atuali tem outro significado (22,6 mil PE de GO viraram AT e a fonte nova nao
+publica cancelados). Num intervalo que cruza essa troca, mudanca_ind_status, mudanca_dat_atuali e
+removido de registro cancelado nao sao gerados: compararia definicoes diferentes, nao o cadastro.
+O que foi suprimido fica contado em suprimidos_na_troca_de_fonte (docs/historico.md).
 """
 
 from __future__ import annotations
@@ -54,6 +60,8 @@ PRIORIDADE = [
     "mudanca_area",
     "mudanca_dat_atuali",
 ]
+# Tipos que nao se comparam entre fontes com semantica diferente (ver docstring).
+SUPRIMIDOS_NA_TROCA = ("mudanca_ind_status", "mudanca_dat_atuali", "removido_cancelado")
 COLUNAS = [
     "id_registro",
     "cod_imovel",
@@ -159,15 +167,33 @@ def _data_provavel(dat_atuali, inicio: dt.date, fim: dt.date):
     return d if inicio < d <= fim else None
 
 
+def cruza_troca_de_fonte(snap_ant: str, snap_atu: str) -> bool:
+    return snap_ant < config.INICIO_FONTE_GPKG <= snap_atu
+
+
 def comparar(
-    ant: gpd.GeoDataFrame, atu: gpd.GeoDataFrame, snap_ant: str, snap_atu: str
+    ant: gpd.GeoDataFrame,
+    atu: gpd.GeoDataFrame,
+    snap_ant: str,
+    snap_atu: str,
+    troca_de_fonte: bool | None = None,
 ) -> pd.DataFrame:
+    """Eventos entre dois snapshots. troca_de_fonte None: decide pela data (cruza_troca_de_fonte).
+    Com troca de fonte, a contagem do que foi suprimido vai em df.attrs['suprimidos']."""
+    if troca_de_fonte is None:
+        troca_de_fonte = cruza_troca_de_fonte(snap_ant, snap_atu)
+    suprimidos = dict.fromkeys(SUPRIMIDOS_NA_TROCA, 0)
     ant = ant[COLUNAS].reset_index(drop=True)
     atu = atu[COLUNAS].reset_index(drop=True)
     inicio, fim = dt.date.fromisoformat(snap_ant), dt.date.fromisoformat(snap_atu)
     eventos: list[dict] = []
 
     def ev(tipo, escopo, x, y, va=None, vb=None):
+        if troca_de_fonte:
+            chave = "removido_cancelado" if tipo == "removido" and va == "CA" else tipo
+            if chave in suprimidos:
+                suprimidos[chave] += 1
+                return
         ref = y if y is not None else x
         data = _data_provavel(y["dat_atuali"], inicio, fim) if y is not None else None
         eventos.append(
@@ -250,7 +276,12 @@ def comparar(
         len(df),
         df["tipo_evento"].value_counts().to_dict(),
     )
-    return df.sort_values(["cod_imovel", "tipo_evento"], kind="stable").reset_index(drop=True)
+    df = df.sort_values(["cod_imovel", "tipo_evento"], kind="stable").reset_index(drop=True)
+    df.attrs["troca_de_fonte"] = bool(troca_de_fonte)
+    df.attrs["suprimidos"] = suprimidos if troca_de_fonte else {}
+    if troca_de_fonte:
+        log.info("troca de fonte: suprimidos %s", suprimidos)
+    return df
 
 
 def agrupar(df: pd.DataFrame) -> pd.DataFrame:
@@ -308,6 +339,8 @@ def main() -> None:
     ler = lambda s: gpd.read_parquet(dir_saida(a.uf, s) / "part-0.parquet", columns=COLUNAS)  # noqa: E731
     df = comparar(ler(a.anterior), ler(a.atual), a.anterior, a.atual)
     print(gravar_eventos(df, dir_eventos(a.uf, a.anterior, a.atual)))
+    if df.attrs.get("troca_de_fonte"):
+        print("troca de fonte, suprimidos:", df.attrs["suprimidos"])
 
 
 if __name__ == "__main__":

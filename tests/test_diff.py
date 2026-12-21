@@ -180,3 +180,37 @@ def test_eventos_agrupados_por_registro():
     c = g[g.cod_imovel.str.endswith("C")].iloc[0]
     assert c.principal == "novo" and c.n_eventos == 1
     assert agrupar(df.iloc[0:0]).empty
+
+
+def test_troca_de_fonte_pela_data():
+    from car_aberto.historico.diff import cruza_troca_de_fonte
+
+    assert cruza_troca_de_fonte("2026-11-01", config.INICIO_FONTE_GPKG)
+    assert not cruza_troca_de_fonte(ANT, ATU)
+    assert not cruza_troca_de_fonte(config.INICIO_FONTE_GPKG, "2027-01-15")
+
+
+def test_troca_de_fonte_suprime_so_o_que_nao_se_compara():
+    ant = [
+        reg("A", "PE", dat="2026-01-01"),
+        reg("B", area=10.0),
+        reg("C", "CA", "Cancelado por duplicidade"),
+        reg("D"),
+    ]
+    atu = [
+        reg("A", "AT", dat="2026-12-10"),  # status e data: definicao nova, nao entra
+        reg("B", area=20.0),  # area: comparavel, entra
+        reg("E"),  # novo: entra
+    ]
+    df = comparar(gdf(*ant), gdf(*atu), ATU, config.INICIO_FONTE_GPKG)
+    assert tipos(df) == ["mudanca_area", "novo", "removido"]
+    assert df[df.tipo_evento == "removido"].iloc[0]["cod_imovel"].endswith("D")
+    assert df.attrs["troca_de_fonte"] is True
+    assert df.attrs["suprimidos"] == {
+        "mudanca_ind_status": 1,
+        "mudanca_dat_atuali": 1,
+        "removido_cancelado": 1,
+    }
+    sem = comparar(gdf(*ant), gdf(*atu), ATU, config.INICIO_FONTE_GPKG, troca_de_fonte=False)
+    assert "mudanca_ind_status" in set(sem["tipo_evento"])
+    assert sem.attrs["suprimidos"] == {}
